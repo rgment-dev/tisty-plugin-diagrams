@@ -85,9 +85,10 @@ npm run check    # everything a plugin has to pass, with its tests
 ```
 
 Tisty does not install this one from its folder: its id is kept for the one Tisty signs.
-To see it in the app, take a clone of [Tisty](https://github.com/rgment-dev/Tisty), leave
-`package/` there as `core-plugins/diagrams/package`, take `diagrams` out of
-`app/src-tauri/officials.json`, and build it with `TISTY_FLAGS=plugins`.
+To see it in the app, take a clone of [Tisty](https://github.com/rgment-dev/Tisty) and zip what
+`package/` holds, with `manifest.json` at the root, as
+`app/src-tauri/officials-published/diagrams-<version>.zip` there. Write that version and the sha256 of
+the file for `diagrams` in `app/src-tauri/officials.json`, and build it. Commit neither of the two.
 
 What comes from Tisty is `sdk/`, and nobody edits it here. `npm run update` brings the
 last one Tisty published, with its types, its rules and the languages it speaks: run
