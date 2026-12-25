@@ -1,7 +1,7 @@
 {
   "name": "tisty-plugin-diagrams",
   "private": true,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Tisty's official diagrams, built as a plugin package.",
   "license": "MIT AND LicenseRef-ART-1.0",
   "type": "module",
@@ -12,7 +12,8 @@
     "types": "tsc -p .",
     "build": "node build.mjs",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "check": "node sdk/check.mjs --official"
+    "check": "node sdk/check.mjs --official",
+    "update": "node sdk/update.mjs"
   },
   "tistyCopies": [
     "src/ui/studio"

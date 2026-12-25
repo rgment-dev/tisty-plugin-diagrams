@@ -1,7 +1,7 @@
 {
   "id": "diagrams",
   "name": "Diagrams",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "api": "1.0.0",
   "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
   "categories": ["visuals", "developers"],
@@ -11,7 +11,7 @@
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgment-dev/Tisty",
+  "repository": "https://github.com/rgment-dev/tisty-plugin-diagrams",
   "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
