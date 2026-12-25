@@ -42,7 +42,7 @@ const FIELDS = [
 const WAYS = [
   [
     "Control and S",
-    (_: Page, field: { press(key: string): Promise<void> }) => field.press("Control+s"),
+    (_: Page, field: { press(key: string): Promise<void> }) => field.press("ControlOrMeta+s"),
   ],
   ["the Save command", (page: Page) => page.save()],
 ] as const;
@@ -75,7 +75,7 @@ test("words still being typed are proposed where Tisty asks first", async (t) =>
   const field = await FIELDS[1][2](page);
   await page.saveable(true);
 
-  await field.press("Control+s");
+  await field.press("ControlOrMeta+s");
 
   await eventually(() => page.proposals().length === 1, "nothing was proposed");
   assert.match(page.proposals()[0].source, /Pay/);
@@ -86,7 +86,7 @@ test("a field left as it was writes nothing when saved", async (t) => {
   const page = await typing(t, FLOW);
   await page.frame.locator(".react-flow__node").first().dblclick();
 
-  await page.frame.locator(".react-flow__node input").press("Control+s");
+  await page.frame.locator(".react-flow__node input").press("ControlOrMeta+s");
   await page.save();
   await quiet();
 

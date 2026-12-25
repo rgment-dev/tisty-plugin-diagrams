@@ -96,7 +96,7 @@ test("Control and S write, and keep the browser from saving the page", async (t)
   await page.text.fill(MINE);
   await page.saveable(true);
 
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
 
   await eventually(() => page.writes().length === 1, "not written");
   assert.deepEqual(page.writes(), [{ source: MINE }]);
@@ -108,10 +108,11 @@ test("a layout that writes no Latin letter writes with the key pressed", async (
   await page.text.fill(MINE);
   await page.saveable(true);
 
-  await page.frame.evaluate(() =>
+  await page.frame.evaluate((command) =>
     window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ы", code: "KeyS", ctrlKey: true, cancelable: true }),
+      new KeyboardEvent("keydown", { key: "ы", code: "KeyS", [command]: true, cancelable: true }),
     ),
+    process.platform === "darwin" ? "metaKey" : "ctrlKey",
   );
 
   await eventually(() => page.writes().length === 1, "not written");
@@ -119,10 +120,10 @@ test("a layout that writes no Latin letter writes with the key pressed", async (
 
 test("nothing is written with nothing changed, with another key or without the command key", async (t) => {
   const page = await diagramWindow(t);
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
   await page.text.fill(MINE);
   await page.saveable(true);
-  await page.text.press("Control+d");
+  await page.text.press("ControlOrMeta+d");
   await page.text.press("s");
   await quiet();
 
@@ -135,12 +136,12 @@ test("S pressed many times while writing writes only once", async (t) => {
   await page.text.fill(MINE);
   await page.saveable(true);
 
-  await page.text.press("Control+s");
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
+  await page.text.press("ControlOrMeta+s");
   await eventually(() => write.all.length === 1, "not written");
   write.all[0].answer(null);
   await page.says(null);
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
   await quiet();
 
   assert.equal(page.writes().length, 1);

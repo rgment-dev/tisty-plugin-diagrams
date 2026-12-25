@@ -107,7 +107,7 @@ test("Control and S propose", async (t) => {
   await page.text.fill(MINE);
   await page.saveable(true);
 
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
 
   await eventually(() => page.proposals().length === 1, "nothing was proposed");
   assert.deepEqual(page.writes(), []);

@@ -68,7 +68,7 @@ test("Save, or Control and S, sends nothing until the person picks, and takes th
   await eventually(focused, "Save did not take them to the question");
   assert.equal(await marked(), true);
   assert.equal(await page.alert.getAttribute("data-read"), null);
-  await page.text.press("Control+s");
+  await page.text.press("ControlOrMeta+s");
   await eventually(focused, "Control and S did not take them to the question");
   await quiet();
 
