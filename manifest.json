@@ -47,7 +47,7 @@
       "why": "Work on a diagram by hand with React Flow, on React."
     }
   ],
-  "uses": ["mermaid@12"],
+  "uses": ["mermaid@13"],
   "bundles": [
     {
       "name": "@types/d3-color",

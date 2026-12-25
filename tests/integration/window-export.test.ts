@@ -185,7 +185,7 @@ test("the picture of the theme it is in is copied, and saying so is left to Tist
   await eventually(() => asked(page.mine, "ui.copy").length === 1, "nothing was copied");
   const [copy] = argsOf<{ png: string }>(page.mine, "ui.copy");
   assert.deepEqual(Object.keys(copy), ["png"]);
-  assert.match(copy.png, /lent dark/);
+  assert.match(copy.png, /lent classic-dark</);
   await quiet();
   assert.ok(!((await page.frame.locator("body").textContent()) ?? "").includes(en.copiedImage));
 });

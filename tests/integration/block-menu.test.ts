@@ -153,12 +153,12 @@ test("a row saves a file its own way, with no name since Tisty names it, and say
 });
 
 const ROWS = [
-  [0, "png", "default", false],
-  [1, "png", "default", true],
-  [2, "png", "dark", true],
-  [3, "jpg", "default", true],
-  [4, "jpg", "dark", true],
-  [5, "svg", "default", false],
+  [0, "png", "classic", false],
+  [1, "png", "classic", true],
+  [2, "png", "classic-dark", true],
+  [3, "jpg", "classic", true],
+  [4, "jpg", "classic-dark", true],
+  [5, "svg", "classic", false],
 ] as const;
 
 for (const [row, kind, theme, ground] of ROWS)
@@ -170,7 +170,7 @@ for (const [row, kind, theme, ground] of ROWS)
 
     const [file] = saved(page.mine);
     assert.equal(file.kind, kind);
-    assert.match(file.text, new RegExp(`lent ${theme}`));
+    assert.match(file.text, new RegExp(`lent ${theme}<`));
     assert.equal(GROUND.test(file.text), ground);
   });
 
@@ -220,7 +220,7 @@ test("a copy keeps the ground of the theme it was made in, and is said", async (
 
   const [copy] = argsOf<{ png: string }>(page.mine, "ui.copy");
   assert.deepEqual(Object.keys(copy), ["png"]);
-  assert.match(copy.png, /lent dark/);
+  assert.match(copy.png, /lent classic-dark</);
   assert.match(copy.png, GROUND);
 });
 

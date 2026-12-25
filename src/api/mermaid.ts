@@ -3,7 +3,7 @@ interface Mermaid {
   initialize(settings: object): void;
   render(named: string, source: string): Promise<{ svg: string }>;
 }
-const LENT = "@uses/mermaid@12/library.js";
+const LENT = "@uses/mermaid@13/library.js";
 
 let loading: Promise<Mermaid> | null = null;
 

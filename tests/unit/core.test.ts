@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDrawable, LONGEST_SOURCE } from "../../src/core/drawable.ts";
 import { stepsBroken } from "../../src/core/journey.ts";
-import { mermaidSettings } from "../../src/core/mermaid-settings.ts";
+import { mermaidSettings, themesAsBefore } from "../../src/core/mermaid-settings.ts";
 import { readable } from "../../src/core/readable.ts";
 import { WAYS } from "../../src/core/ways.ts";
 
@@ -31,28 +31,41 @@ test("empty words draw nothing", () => {
 });
 
 test("Mermaid draws strictly, with no HTML, in the theme and font asked", () => {
-  const light = mermaidSettings(false, "Inter");
-  const dark = mermaidSettings(true, "Inter");
+  const light = mermaidSettings(false, "Inter", "pie");
+  const dark = mermaidSettings(true, "Inter", "pie");
   for (const one of [light, dark]) {
     assert.equal(one.startOnLoad, false);
     assert.equal(one.securityLevel, "strict");
     assert.equal(one.suppressErrorRendering, true);
     assert.equal(one.maxTextSize, 32 * 1024);
-    assert.equal(one.htmlLabels, false);
-    assert.equal(one.flowchart.htmlLabels, false);
     assert.equal(one.fontFamily, "Inter");
+    assert.equal(one.output.cssVariables, false);
   }
-  assert.deepEqual([light.theme, light.darkMode], ["default", false]);
-  assert.deepEqual([dark.theme, dark.darkMode], ["dark", true]);
+  assert.deepEqual([light.theme, light.darkMode], ["classic", false]);
+  assert.deepEqual([dark.theme, dark.darkMode], ["classic-dark", true]);
 });
 
-test("a journey writes its words as text, with no HTML that would have the picture turned away", () => {
-  assert.equal(mermaidSettings(false, "x").journey.textPlacement, "tspan");
+test("a Gantt keeps the bars it always had on each sheet, unless its author names a theme", () => {
+  const bars = (dark: boolean, source: string) =>
+    (mermaidSettings(dark, "x", source).themeVariables as Record<string, unknown>).taskBkgColor;
+  assert.equal(bars(false, "gantt\n  title Mudanza"), "#8a90dd");
+  assert.equal(bars(true, "gantt"), "#595b5b");
+  assert.equal(bars(false, "---\nconfig:\n  theme: forest\n---\ngantt"), undefined);
+  assert.equal(bars(false, "%%{init: {'theme': 'forest'}}%%\ngantt"), undefined);
+});
+
+test("a theme an author names keeps its look, and a task that says theme is no theme", () => {
+  assert.equal(themesAsBefore("%%{init: {'theme':'default'}}%%\npie"), "%%{init: {'theme':'classic'}}%%\npie");
+  assert.equal(themesAsBefore("---\nconfig:\n  theme: dark\n---\npie"), "---\nconfig:\n  theme: classic-dark\n---\npie");
+  const words = "gantt\n  Elegir theme :default, 2026-01-01, 3d";
+  assert.equal(themesAsBefore(words), words);
+  const { themeVariables } = mermaidSettings(false, "x", words);
+  assert.equal((themeVariables as Record<string, unknown>).taskBkgColor, "#8a90dd");
 });
 
 test("a pie and its bars are painted to be told apart on light and on dark", () => {
-  const light = mermaidSettings(false, "x").themeVariables as Record<string, unknown>;
-  const dark = mermaidSettings(true, "x").themeVariables as Record<string, unknown>;
+  const light = mermaidSettings(false, "x", "pie").themeVariables as Record<string, unknown>;
+  const dark = mermaidSettings(true, "x", "pie").themeVariables as Record<string, unknown>;
   for (const one of [light, dark]) {
     const slices = Array.from({ length: 12 }, (_, at) => one[`pie${at + 1}`]);
     assert.equal(new Set(slices).size, 12);

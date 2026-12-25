@@ -42,7 +42,7 @@ test("Tisty is told a copy of what is on the page, sized by its box, with no gro
   const shot = await read(page.frame, pictures(page.mine)[0].svg ?? "");
 
   assert.deepEqual(shot.size, ["160", "50"]);
-  assert.equal(shot.words, "lent default");
+  assert.equal(shot.words, "lent classic");
   assert.equal(shot.rects, 0);
   assert.equal((await lent(page.frame)).length, 1);
 });
@@ -57,7 +57,7 @@ test("a dark picture brings its ground first, since Tisty shows it on white", as
   assert.equal(shot.first, "rect");
   assert.deepEqual(shot.box, ["0", "0", "160", "50"]);
   assert.equal(shot.fill, dark.theme.sheet);
-  assert.equal(shot.words, "lent dark");
+  assert.equal(shot.words, "lent classic-dark");
 });
 
 test("Tisty is told there is no picture when the words draw nothing", async (t) => {
@@ -79,7 +79,7 @@ test("a look already drawn is shown at once, and the drawing that lands late is 
   await quiet();
 
   assert.equal(pictures(page.mine).length, 2);
-  assert.match(pictures(page.mine)[1].svg ?? "", /lent default/);
+  assert.match(pictures(page.mine)[1].svg ?? "", /lent classic</);
 });
 
 test("only the last of drawings that land late is told after newer words and looks", async (t) => {
@@ -99,7 +99,7 @@ test("only the last of drawings that land late is told after newer words and loo
 
   assert.equal(pictures(page.mine).length, 3);
   assert.match(pictures(page.mine)[2].svg ?? "", /adios/);
-  assert.match(pictures(page.mine)[2].svg ?? "", /lent default/);
+  assert.match(pictures(page.mine)[2].svg ?? "", /lent classic</);
 });
 
 test("words overtaken while another drawing is made are never drawn", async (t) => {

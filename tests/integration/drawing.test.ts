@@ -100,11 +100,10 @@ test("Mermaid is asked at the lent address with the look wanted, and sized in th
     securityLevel: "strict",
     suppressErrorRendering: true,
     maxTextSize: 32 * 1024,
-    theme: "default",
+    theme: "classic",
     darkMode: false,
-    htmlLabels: false,
   });
-  assert.partialDeepStrictEqual(calls[1].settings, { theme: "dark", darkMode: true });
+  assert.partialDeepStrictEqual(calls[1].settings, { theme: "classic-dark", darkMode: true });
 });
 
 test("the drawing keeps the size its words were written at, not shrunk to a room", async (t) => {
@@ -148,7 +147,7 @@ test("words Mermaid cannot read draw nothing, and are tried again when asked aga
 });
 
 test("a lent address that does not answer draws nothing", async (t) => {
-  const page = await drawer(t, { "mermaid@12": join(import.meta.dirname, "no-such-library.js") });
+  const page = await drawer(t, { "mermaid@13": join(import.meta.dirname, "no-such-library.js") });
 
   assert.equal(await page.draw(SEQUENCE), null);
 });

@@ -62,7 +62,7 @@ test("a diagram opened in the dark is drawn in the dark", async (t) => {
 
   assert.deepEqual(
     (await lent(page.frame)).map(({ settings }) => settings.theme),
-    ["dark"],
+    ["classic-dark"],
   );
 });
 
@@ -87,7 +87,7 @@ test("a new look draws again, and the last one asked stays though an earlier dra
   await release(page.frame, 0);
   await quiet();
 
-  assert.equal(await page.sheet.locator("text").textContent(), "lent default");
+  assert.equal(await page.sheet.locator("text").textContent(), "lent classic");
   assert.equal(pictures(page.mine).length, 2);
 });
 
@@ -99,7 +99,7 @@ test("going back to a look already drawn draws nothing again", async (t) => {
   await page.mine.ask(page.frame, "look.changed", lookIn("en"));
   await eventually(() => pictures(page.mine).length === 3, "not drawn light");
 
-  assert.equal(await page.sheet.locator("text").textContent(), "lent default");
+  assert.equal(await page.sheet.locator("text").textContent(), "lent classic");
   assert.equal((await lent(page.frame)).length, 2);
 });
 
@@ -245,6 +245,6 @@ test("the two light ways out share one drawing when the menu opens", async (t) =
 
   assert.deepEqual(
     (await lent(page.frame)).map(({ settings }) => settings.theme),
-    ["dark", "default"],
+    ["classic-dark", "classic"],
   );
 });

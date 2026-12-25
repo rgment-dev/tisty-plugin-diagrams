@@ -99,7 +99,7 @@ test("the dark look is drawn when it is asked for", async (t) => {
 
   assert.deepEqual(
     (await lent(page.frame)).map(({ settings }) => settings.theme),
-    ["dark"],
+    ["classic-dark"],
   );
 });
 

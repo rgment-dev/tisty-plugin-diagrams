@@ -90,7 +90,7 @@ describe("what the manifest bundles", () => {
 
 describe("what it takes from Tisty", () => {
   test("is the one Mermaid Tisty lends, at the address the drawing asks for", () => {
-    assert.deepEqual(manifest.uses, ["mermaid@12"]);
+    assert.deepEqual(manifest.uses, ["mermaid@13"]);
     assert.ok(read("src", "api", "mermaid.ts").includes(`@uses/${manifest.uses[0]}/library.js`));
     assert.ok(!manifest.bundles.some((one: { name: string }) => one.name === "mermaid"));
   });

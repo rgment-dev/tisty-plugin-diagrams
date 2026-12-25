@@ -68,7 +68,7 @@ goes with the other studio.
 - **React Flow**, and the **React** it is made with, only in the window: they
   carry the canvas where shapes are moved, joined and sized. The block and the
   picture are drawn without them.
-- **Mermaid** is not in the package. The manifest declares `mermaid@12` in
+- **Mermaid** is not in the package. The manifest declares `mermaid@13` in
   `uses`, and Tisty lends the one copy it carries.
 - **Tailwind** is there only to build the window: the studio is written with its
   classes, as Tisty is.

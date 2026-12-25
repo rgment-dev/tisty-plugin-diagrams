@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
-import DOMPurify from "dompurify";
 import mermaidLibrary from "mermaid";
 import { transformSync } from "rolldown/utils";
 
@@ -25,12 +24,6 @@ registerHooks({
         : transformSync(path, written).code,
     };
   },
-});
-
-Object.assign(DOMPurify, {
-  addHook: () => {},
-  removeAllHooks: () => {},
-  sanitize: (said: string) => said,
 });
 
 export const mermaid = mermaidLibrary;

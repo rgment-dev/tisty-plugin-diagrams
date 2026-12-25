@@ -8,7 +8,7 @@ export { eventually };
 export const SEQUENCE = "sequenceDiagram\n  A->>B: hola\n";
 export const FLOW = "flowchart TD\n  A --> B\n";
 export const THREE = "flowchart TD\n  A --> B\n  B --> C\n";
-export const LENT = { "mermaid@12": join(import.meta.dirname, "mermaid", "library.js") };
+export const LENT = { "mermaid@13": join(import.meta.dirname, "mermaid", "library.js") };
 export const TEXT = words.diagramDiagramText;
 
 type How = NonNullable<Parameters<typeof tisty>[1]>;

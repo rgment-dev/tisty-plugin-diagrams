@@ -138,7 +138,7 @@ test("opening the menu draws each look once, the two light ones sharing theirs",
 
   assert.deepEqual(
     (await lent(page.frame)).map(({ settings }) => settings.theme),
-    ["default", "dark"],
+    ["classic", "classic-dark"],
   );
 });
 
