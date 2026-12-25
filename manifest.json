@@ -19,12 +19,12 @@
     {
       "id": "ui.blocks",
       "required": true,
-      "why": "Draw each Mermaid diagram in its place, on paper, in Word and in what you share."
+      "why": "Draw each Mermaid diagram in its place, open it in a window of its own to work on it, and draw it on paper, in Word and in what you share."
     },
     {
       "id": "ui.bars",
       "required": true,
-      "why": "Put Export and Save in the header of a diagram's window."
+      "why": "Put the kind of diagram, Export and Save in the header of its window."
     },
     {
       "id": "blocks.write",
