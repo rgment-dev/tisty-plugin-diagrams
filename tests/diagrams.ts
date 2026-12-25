@@ -143,9 +143,6 @@ export async function diagramWindow(
   await resized(frame, 1000, 700);
   const text = frame.getByLabel(TEXT, { exact: true });
   await text.waitFor();
-  await frame.evaluate(() => {
-    Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => "Windows" });
-  });
   const items = () => argsOf<{ items: Item[] }>(mine, "ui.setItems").at(-1)?.items ?? [];
   const holds = () => argsOf<{ source: string | null }>(mine, "block.hold").at(-1)?.source;
   const nothingToSave = () => items().find((one) => one.id === "save")?.disabled;
