@@ -14,7 +14,7 @@ registerHooks({
     return next(`${asked}${existsSync(new URL(`${asked}.ts`, from)) ? ".ts" : ".tsx"}`, context);
   },
   load(url, context, next) {
-    if (!url.includes("/src/") || !/\.(tsx|json)$/.test(url)) return next(url, context);
+    if (!url.includes("/src/") || !/\.(tsx?|json)$/.test(url)) return next(url, context);
     const path = fileURLToPath(url);
     const written = readFileSync(path, "utf8");
     return {
