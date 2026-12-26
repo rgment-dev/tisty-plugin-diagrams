@@ -1,10 +1,11 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { build } from "vite";
 import { noticesOf } from "./sdk/notices.mjs";
+import { filesIn, inside } from "./sdk/reading.mjs";
 
 const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
@@ -18,6 +19,23 @@ function longNamed(path) {
   }
 }
 
+// Vite follows a link in these, and empties what package/ leads to.
+for (const root of ["src", "sdk"]) for (const name of filesIn(join(here, root))) inside(here, `${root}/${name}`);
+if (existsSync(out)) inside(here, "package");
+
+const taken = (path) => {
+  if (isAbsolute(path) && existsSync(path)) inside(here, relative(here, path));
+};
+// Vite tells no plugin of an `@import` in CSS, nor of a `?inline` that is not an import of JS: those pass.
+const onlyFromHere = {
+  name: "only-from-here",
+  enforce: "pre",
+  load: (id) => taken(id.split("?")[0]),
+  generateBundle(_, files) {
+    for (const { originalFileNames = [] } of Object.values(files)) for (const name of originalFileNames) taken(join(here, "src", name));
+  },
+};
+
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
 await build({
@@ -25,7 +43,8 @@ await build({
   base: "./",
   configFile: false,
   logLevel: "warn",
-  plugins: [react(), tailwindcss()],
+  plugins: [onlyFromHere, react(), tailwindcss()],
+  worker: { plugins: () => [onlyFromHere] },
   build: {
     outDir: out,
     emptyOutDir: true,
@@ -53,7 +72,7 @@ const carried = [
 ];
 for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });
-  copyFileSync(join(here, name), join(out, name));
+  copyFileSync(inside(here, name), join(out, name));
 }
 
 writeFileSync(join(out, "NOTICES.txt"), noticesOf(here));
