@@ -81,7 +81,7 @@
     },
     {
       "name": "@types/react",
-      "version": "19.3.3",
+      "version": "19.3.4",
       "license": "MIT"
     },
     {
@@ -91,12 +91,12 @@
     },
     {
       "name": "@xyflow/react",
-      "version": "13.0.3",
+      "version": "13.1.0",
       "license": "MIT"
     },
     {
       "name": "@xyflow/system",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "license": "MIT"
     },
     {
