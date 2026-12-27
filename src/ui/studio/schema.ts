@@ -127,6 +127,13 @@ const placeOf = (found: RegExpExecArray): Place => ({
 });
 
 const SCHEMA = /^\s*erDiagram\b/;
+const NOTE = /^\s*(%%|$)/;
+const UNDRAWN = /^\s*(%%|$|classDef\b|class\b|style\b|accTitle\b|accDescr\s*:|direction\b)/;
+
+/** Whether its tables and relations are all it says: a line kept only as text would be missing from the drawing. */
+export const isWhole = (schema: Schema): boolean =>
+  schema.pieces.every((one) => one.kind !== "raw" || UNDRAWN.test(one.line)) &&
+  schema.tables.every((one) => one.extra.every((line) => NOTE.test(line)));
 
 /** Null when the window could not keep it as written. */
 export const readSchema = (source: string): Schema | null => {

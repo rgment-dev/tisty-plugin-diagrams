@@ -23,7 +23,7 @@ import {
   writing,
 } from "./picture";
 import { CLASS_HEAD, CLASS_LINE, classScene, flowScene, type Scene } from "./scenes";
-import { readSchema, type Schema } from "./schema";
+import { isWhole, readSchema, type Schema } from "./schema";
 import { HEAD, ROW, schemaScene } from "./schemalayout";
 
 const RADII: Record<MindShape, number> = {
@@ -353,7 +353,7 @@ export const pictureOf = (source: string): Picture | null => {
   }
   if (kind === "erDiagram") {
     const schema = readSchema(source);
-    return schema && schemaPicture(schema);
+    return schema && isWhole(schema) ? schemaPicture(schema) : null;
   }
   if (kind === "flowchart") {
     const flow = readFlow(source);

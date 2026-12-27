@@ -5,6 +5,7 @@ import type { Altered } from "../../../src/ui/studio/scheming.ts";
 import { mermaid } from "./load.ts";
 
 const { readSchema, writeSchema } = await import("../../../src/ui/studio/schema.ts");
+const { pictureOf } = await import("../../../src/ui/studio/pictures.ts");
 const { boxesOf } = await import("../../../src/ui/studio/schemalayout.ts");
 const { toDbml, toSql } = await import("../../../src/ui/studio/schemaout.ts");
 const {
@@ -41,11 +42,41 @@ erDiagram⏎  A {⏎    int id
 graph TD⏎  a --> b
 `;
 
+// Schemas its own drawing would leave a table, a column or a relation out of, one per line.
+const NOT_WHOLE = `
+erDiagram⏎  A["Alias"] {⏎    int id PK⏎  }
+erDiagram⏎  A ||--o| B : tiene⏎  B only one to zero or more C : usa⏎
+erDiagram⏎  "Mi tabla" {⏎    int id⏎  }
+erDiagram⏎  A⏎  B {⏎    int id⏎  }
+`;
+
 const valid = async (source: string) =>
   Boolean(await mermaid.parse(source, { suppressErrors: true }));
 
 before(() => {
   mermaid.initialize({ startOnLoad: false });
+});
+
+describe("drawing a schema", () => {
+  test("is left to Mermaid when its own drawing would miss something it says", async () => {
+    for (const case_ of lines(NOT_WHOLE)) {
+      assert.equal(await valid(unfolded(case_)), true, case_);
+      assert.equal(pictureOf(unfolded(case_)), null, case_);
+    }
+  });
+
+  test("is left to Mermaid when a line of a table is not read as a column", () => {
+    const source = unfolded('erDiagram⏎  A {⏎    int id PK "clave" sobra⏎  }');
+    assert.equal(pictureOf(source), null);
+  });
+
+  test("stays its own with notes, styles, a direction and a title for screen readers", () => {
+    const more = unfolded(
+      "erDiagram⏎  accTitle: Ventas⏎  accDescr: Lo que se vende⏎  A ||--o| B : tiene⏎  classDef fuerte fill:#f9f⏎  class A fuerte",
+    );
+    for (const source of [unfolded(lines(WRITTEN)[0]), unfolded(lines(WRITTEN)[1]), more])
+      assert.notEqual(pictureOf(source), null, source);
+  });
 });
 
 describe("reading and writing a schema", () => {
