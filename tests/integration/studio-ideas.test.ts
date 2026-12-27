@@ -164,6 +164,7 @@ test("an idea pressed is chosen and renamed from the panel, into the text", asyn
 test("the panel's field may be emptied without writing an idea with no words", async (t) => {
   const page = await opened(t);
   await page.idea("Servidor").click();
+  await page.chooses("Servidor");
 
   await page.chosen.fill("");
   await quiet();
