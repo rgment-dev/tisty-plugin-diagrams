@@ -253,6 +253,9 @@
     "agents.resolveDraft": [
       "agents.write"
     ],
+    "agents.resolveShort": [
+      "agents.write"
+    ],
     "agents.runHook": [
       "agents.hooks"
     ],
@@ -554,6 +557,9 @@
     "agents.resolveDraft": [
       "docs.read"
     ],
+    "agents.resolveShort": [
+      "docs.read"
+    ],
     "agents.runHook": [
       "docs.read"
     ],
@@ -668,6 +674,9 @@
     ],
     "tasks.search": [
       "docs.read"
+    ],
+    "tree.show": [
+      "ui.commands"
     ],
     "ui.setItems": [
       "ui.blocks",
@@ -1078,6 +1087,30 @@
         "denied",
         "invalid",
         "missing"
+      ]
+    },
+    "agents.resolveShort": {
+      "limits": {
+        "skills": 200
+      },
+      "arguments": {
+        "ids": {
+          "maxItems": 200,
+          "minItems": 1
+        },
+        "ids[]": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
       ]
     },
     "agents.runHook": {
@@ -1529,7 +1562,6 @@
       "limits": {
         "htmlCharacters": 8000000,
         "itemsAtOnce": 20,
-        "picturePixels": 1280,
         "runningAtOnce": 4,
         "timeoutMs": 30000
       },
@@ -2447,10 +2479,10 @@
     },
     "tree.show": {
       "limits": {
-        "bytes": 65536,
+        "bytes": 524288,
         "callsInAWhile": 4,
-        "levels": 5,
-        "rows": 500,
+        "levels": 6,
+        "rows": 5000,
         "runningAtOnce": 4,
         "timeoutMs": 10000,
         "whileMs": 1000
@@ -2569,6 +2601,10 @@
           "maximum": 9999,
           "minimum": 0
         },
+        "items[].countLabel": {
+          "maxLength": 200,
+          "minLength": 1
+        },
         "items[].id": {
           "maxLength": 81,
           "minLength": 1
@@ -2667,7 +2703,10 @@
       "hook",
       "list-check",
       "brain",
-      "shapes"
+      "shapes",
+      "pause",
+      "refresh",
+      "download"
     ],
     "card_shows": [
       "proposal"
@@ -4166,9 +4205,9 @@
     "creates": 3,
     "starts": 12,
     "start_bytes": 16384,
-    "tree_rows": 500,
-    "tree_levels": 5,
-    "tree_bytes": 65536,
+    "tree_rows": 5000,
+    "tree_levels": 6,
+    "tree_bytes": 524288,
     "tree_calls_a_second": 4
   },
   "headers": {

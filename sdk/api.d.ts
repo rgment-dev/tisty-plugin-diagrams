@@ -36,6 +36,8 @@ export interface AgentBackup {
   readonly copy: number;
   /** Whether it is kept for good. */
   readonly pinned: boolean;
+  /** When it was kept, or null when that is not known. */
+  readonly savedAt: string | null;
 }
 
 /** What waits for a yes of the person in a document. */
@@ -648,6 +650,11 @@ export interface AgentsState {
   readonly home: string | null;
   /** The assistants that run hooks, found here or not. */
   readonly hookAgents: readonly HookAgent[];
+  /**
+   * How the skills and the hooks of Tisty itself stand on this computer, or null when there is
+   * nothing to show of them.
+   */
+  readonly own: OwnState | null;
 }
 
 /** What could still come into the AGENTS folder. */
@@ -657,6 +664,11 @@ export interface AgentsWaiting {
    * they say yes to Agents on this computer.
    */
   readonly files: readonly string[] | null;
+  /**
+   * How many of files are new since the person last looked, on this computer. agents.openImport
+   * with again counts as looking.
+   */
+  readonly fresh: number;
   /** The ids of the folders of AGENTS whose memories have not been brought. */
   readonly memories: readonly string[];
 }
@@ -1090,6 +1102,22 @@ export type MeterWhy =
   /** It looks for files next to it, and Tisty runs a copy kept in another folder. */
   | "beside";
 
+/** How the skills and the hooks of Tisty itself stand. */
+export type OwnState =
+  /** Some of them are on. */
+  | "on"
+  /** Some assistant waits for the person in Settings. */
+  | "asks"
+  /** None of them is on. */
+  | "off";
+
+/** What to do with the skills that fall short. */
+export type ShortAnswer =
+  /** Gives them to every assistant. */
+  | "give"
+  /** Leaves them as they are, on this computer. */
+  | "leave";
+
 /** What happens to a folder of a skill. */
 export type SkillChange =
   /** It gets a new copy. */
@@ -1161,6 +1189,8 @@ export type SkillReaderSaid =
 export interface SkillShort {
   /** The id of its document. */
   readonly id: string;
+  /** Whether the person chose on this computer to leave it as it is, with agents.resolveShort. */
+  readonly left: boolean;
   /** Its name. */
   readonly name: string;
   /** The names of the ones that read it. */
@@ -1305,7 +1335,13 @@ export interface AgentsMoveSkillArgs {
   readonly to: AgentWhom;
 }
 
-export type AgentsOpenImportArgs = Record<string, never>;
+export interface AgentsOpenImportArgs {
+  /**
+   * Whether Tisty looks at the files of the assistants again first, and only what is new comes
+   * marked. Left out, nothing comes marked.
+   */
+  readonly again?: boolean;
+}
 
 export interface AgentsPlanSkillArgs {
   /** The name of the skill. */
@@ -1336,6 +1372,13 @@ export interface AgentsResolveDraftArgs {
   readonly print: string;
   /** The button the person pressed, which stands out in the window of Tisty. It answers nothing. */
   readonly leaning?: AgentLeaning;
+}
+
+export interface AgentsResolveShortArgs {
+  /** What to do with them. */
+  readonly answer: ShortAnswer;
+  /** The ids of the skills, as agents.getReaders gives them in short, each once. */
+  readonly ids: readonly string[];
 }
 
 export interface AgentsRunHookArgs {
@@ -1521,6 +1564,11 @@ export interface CardSetEditingArgs {
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
+  /**
+   * The id of the assistant whose folder it was run on, as agents.setSync takes it. It comes only
+   * from an option whose when says assistant in agents.
+   */
+  readonly agent?: string;
   /** The value of the option the person took in the + of a section of tree.show. */
   readonly choice?: string;
   /**
@@ -1584,6 +1632,11 @@ export interface DocsDeleteEntryArgs {
    * what the document says.
    */
   readonly print: string;
+  /**
+   * Whether the heading and the notes of a whole entry stay, and only its words go. Left out, they
+   * go too. A piece takes none.
+   */
+  readonly keepNotes?: boolean;
 }
 
 export interface DocsDrawArgs {
@@ -2941,6 +2994,12 @@ export interface TaskCard {
   readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
+  /**
+   * The day it counts for once done, as from and to of tasks.list read it, or null while it is
+   * open. It is the day it was done on, or the one it was for when the person marked a past turn of
+   * a task that repeats.
+   */
+  readonly closedOn: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
   readonly day: string | null;
   /** The day it is due by, or null, written as day is. */
@@ -2969,6 +3028,12 @@ export interface TaskFound {
   readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
+  /**
+   * The day it counts for once done, as from and to of tasks.list read it, or null while it is
+   * open. It is the day it was done on, or the one it was for when the person marked a past turn of
+   * a task that repeats.
+   */
+  readonly closedOn: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
   readonly day: string | null;
   /** The day it is due by, or null, written as day is. */
@@ -3022,6 +3087,12 @@ export interface TaskRead {
   readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
+  /**
+   * The day it counts for once done, as from and to of tasks.list read it, or null while it is
+   * open. It is the day it was done on, or the one it was for when the person marked a past turn of
+   * a task that repeats.
+   */
+  readonly closedOn: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
   readonly day: string | null;
   /** The day it is due by, or null, written as day is. */
@@ -3293,6 +3364,16 @@ export interface TistyMethods {
    */
   "agents.moveSkill": { args: AgentsMoveSkillArgs; value: Answered };
   /**
+   * Settles the skills for every assistant that only some of those found here read. To give them,
+   * Tisty asks the person once for all of them, with their names and every file that would change,
+   * and only their yes does it, for what was shown alone. To leave them, it asks nothing and writes
+   * in no file: left says so from then on in agents.getReaders, and no call takes it back, though
+   * they can still be given. Once for a click or a key in the view that asks, within a second, or
+   * while one of its commands runs; a yes makes room for one more. Permission `agents.write`
+   * (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.resolveShort": { args: AgentsResolveShortArgs; value: Answered };
+  /**
    * Opens the dialog where the person picks which rules, skills and memories of their assistants to
    * bring. The plugin names no file and is told of none: only how many came in. Once for a click or
    * a key in the view that asks, within a second, or while one of its commands runs; a yes makes
@@ -3455,15 +3536,24 @@ export interface TistyMethods {
   "docs.listEntries": { args: DocsListEntriesArgs; value: DocEntries };
   /**
    * Draws entries of one document the plugin reaches. HTML ready to put on the page, to be seen
-   * with words.css of the sdk: its pictures inside, reduced to 1280 pixels, its formulas as MathML
-   * and its diagrams drawn, in the light or dark Tisty wears now. Up to 20 entries and 8 million
-   * characters at a time, and next brings what did not fit or was not ready in time; a picture too
-   * big or too slow for an answer of its own is a link. A task or a document it cites shows the
-   * words written in the document. A widget is its code, and a sound, a video or a picture from the
-   * internet is a link. A note among the words of a day keeps its paper and its color. The headings
-   * are left out: docs.listEntries says them. Takes no words of the plugin, only entries.
-   * Permission `docs.read` (minimal) or `docs.private` (risky). Part of it needs `docs.locked`
-   * (medium) too. Since 1.0.
+   * with words.css of the sdk: its pictures from an address of the plugin that Tisty serves as the
+   * page shows each, its formulas as MathML and its diagrams drawn, in the light or dark Tisty
+   * wears now. Up to 20 entries and 8 million characters at a time, and next brings what did not
+   * fit or was not ready in time. A task or a document it cites shows the words written in the
+   * document. A sound and a film play in place or are a card that opens them, by the computer, and
+   * a page never counts on which element brings them. Put it on the page as it comes: with its
+   * elements or their attributes taken out or changed, a sound, a film or the preview of a link may
+   * stop working. Only loading may be changed, in a picture, to bring it before it is seen. Each
+   * address lasts until the plugin closes. A page shows or plays what is there and learns how large
+   * and how long it is, but may not read its bytes. A file on a line of its own is a card, and so
+   * is a picture only the cloud holds. In a sentence they are links, and so is a picture from the
+   * internet: nothing is asked of it. A link to another document also carries data-glance: kept as
+   * it is, Tisty shows a preview of that document when the person rests the pointer on the link,
+   * and the page is told nothing of it. A widget is a card too. docs.openLink opens what a card
+   * stands for. A note among the words of a day keeps its paper, its color, its tilt and its pin or
+   * tape. The headings are left out: docs.listEntries says them. Takes no words of the plugin, only
+   * entries. Permission `docs.read` (minimal) or `docs.private` (risky). Part of it needs
+   * `docs.locked` (medium) too. Since 1.0.
    */
   "docs.draw": { args: DocsDrawArgs; value: DocDrawn };
   /**
@@ -3534,9 +3624,9 @@ export interface TistyMethods {
   /**
    * Asks the person to take one entry out of a document, or one piece of it. Tisty shows the person
    * the lines that would go, and only their yes takes them out. A whole entry goes with its
-   * heading, and a day with the last of its pieces. Once for a click or a key in the sheet of the
-   * plugin, within a second. Tisty keeps what the document said before in its history. Permission
-   * `docs.write` (medium). Since 1.0.
+   * heading, and a day with the last of its pieces, unless keepNotes leaves its notes. Once for a
+   * click or a key in the sheet of the plugin, within a second. Tisty keeps what the document said
+   * before in its history. Permission `docs.write` (medium). Since 1.0.
    */
   "docs.deleteEntry": { args: DocsDeleteEntryArgs; value: EntryDeleted };
   /**
@@ -3619,8 +3709,10 @@ export interface TistyMethods {
   /**
    * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
    * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
-   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
-   * `links.read` (minimal). Since 1.0.
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. One that
+   * only the cloud holds is brought down when the page is in sight and the person pressed in it in
+   * the last second, one for each press; if it takes longer than the call, a later one finds it
+   * here. Permission `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
@@ -3797,7 +3889,7 @@ export interface TistyMethods {
    * of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree
    * on this computer and shows it when it opens, until the plugin is turned off, removed or
    * updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its
-   * id. Permission `ui.trees` (minimal). Since 1.0.
+   * id. Permission `ui.trees` (minimal). Part of it needs `ui.commands` (minimal) too. Since 1.0.
    */
   "tree.show": { args: TreeShowArgs; value: null };
   /**
@@ -3829,11 +3921,11 @@ export interface TistyMethods {
   "ui.save": { args: UiSaveArgs; value: Answered };
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
-   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
-   * plugin is on, so a plugin says it again when it starts. What is in a block's window changes
-   * from the page of that window and only there: each window has its own. Permission `ui.bars`
-   * (minimal) or `ui.views` (minimal) or `ui.sheets` (medium) or `ui.sheets-others` (risky). Part
-   * of it needs `ui.blocks` (minimal) and `ui.commands` (minimal) too. Since 1.0.
+   * declares, and never the name of an entry nor its reason, which come from the manifest. It lasts
+   * while the plugin is on, so a plugin says it again when it starts. What is in a block's window
+   * changes from the page of that window and only there: each window has its own. Permission
+   * `ui.bars` (minimal) or `ui.views` (minimal) or `ui.sheets` (medium) or `ui.sheets-others`
+   * (risky). Part of it needs `ui.blocks` (minimal) and `ui.commands` (minimal) too. Since 1.0.
    */
   "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
@@ -3972,10 +4064,15 @@ export type BarPlace = "doc" | "task" | "folder" | "list" | "view" | "block";
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
 // A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
 // docs.private: without it, an option for them never shows.
+// `agents` goes only on a folder: "root" for AGENTS itself, "assistant" for the folder of one in this computer and those in
+// it. `syncs` goes only beside it and says whether AGENTS, or that assistant, is kept in sync now; an assistant has one
+// only while AGENTS syncs. Before the person brings anything to AGENTS, no option for its root shows.
 export interface BarWhen {
   readonly kinds?: readonly string[];
   readonly locked?: boolean;
   readonly archived?: boolean;
+  readonly agents?: "root" | "assistant";
+  readonly syncs?: boolean;
 }
 
 export interface PluginCommand {
@@ -4034,6 +4131,7 @@ export interface PluginBarItem {
   readonly id: string;
   // In "block", `{document}` stands for the name of the document: Tisty writes it, and the plugin is never told. The
   // button that names it is the one that saves, and Ctrl+S or ⌘S runs it while the keys are out of the page.
+  // With "assistant" in `when.agents`, `{name}` stands for the name of that assistant.
   readonly title: string;
   readonly where: BarPlace;
   // One of `commands`, told to the main page. In "block" it is not declared there: only the page of that window is told.
@@ -4164,7 +4262,8 @@ export interface PluginCreate {
 // The rows of a folder of Tisty's own in the sidebar, under ui.trees. Tisty draws them as its own; the plugin says which go
 // with `tree.show`, naming what is declared here, so every word that may appear there comes with the package. In a note,
 // `{name}` stands for the name of an agent or a skill, said with the row. An action runs one of the plugin's commands,
-// which asks for ui.commands too. They are drawn while yours is the plugin the person chose to show the folder.
+// from the + of a section or from a row of its own, which asks for ui.commands too. They are drawn while
+// yours is the plugin the person chose to show the folder.
 export interface PluginTree {
   readonly id: string;
   readonly root: "agents";
@@ -5026,6 +5125,12 @@ export interface ItemChange {
   /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
+   * What the number says, on one line, for who rests the pointer on it or hears the entry read: 3
+   * ideas wait to be sorted. Only for a view or a row, and only while it shows a number. null takes
+   * it away.
+   */
+  readonly countLabel?: string | null;
+  /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
    * bar that declares a reason.
    */
@@ -5660,8 +5765,8 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, or
- * a document.
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
+ * document, or an action.
  */
 export type TreeRow =
   | {
@@ -5673,8 +5778,8 @@ export type TreeRow =
       /** The + beside it. */
       readonly add?: TreeAdd;
       readonly name?: never;
-      readonly icon?: never;
       readonly note?: never;
+      readonly icon?: never;
       readonly state?: never;
     }
   | {
@@ -5685,8 +5790,8 @@ export type TreeRow =
       readonly rows: readonly TreeRow[];
       readonly add?: never;
       readonly name?: never;
-      readonly icon?: never;
       readonly note?: never;
+      readonly icon?: never;
       readonly state?: never;
     }
   | {
@@ -5698,10 +5803,14 @@ export type TreeRow =
       readonly name: string;
       /** What goes under it. */
       readonly rows: readonly TreeRow[];
+      /**
+       * The few words at its right, over the files of one skill: without them, how many files it
+       * has.
+       */
+      readonly note?: TreeNote;
       readonly add?: never;
       readonly id?: never;
       readonly icon?: never;
-      readonly note?: never;
       readonly state?: never;
     }
   | {
@@ -5723,6 +5832,22 @@ export type TreeRow =
       readonly add?: never;
       readonly rows?: never;
       readonly name?: never;
+    }
+  | {
+      /**
+       * The id of an action of the tree in the manifest. The row says its title and runs its
+       * command. It shows only while the plugin has ui.commands.
+       */
+      readonly id: string;
+      readonly kind: "action";
+      /** The few words at its right. */
+      readonly note?: TreeNote;
+      /** The id of a state of the tree in the manifest. */
+      readonly state?: string;
+      readonly add?: never;
+      readonly rows?: never;
+      readonly name?: never;
+      readonly icon?: never;
     };
 
 /** What a plugin says with words it did not keep. */

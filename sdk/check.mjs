@@ -62,6 +62,7 @@ const HELD = {
   "docs.read": { beside: ["links.read", "events.hear"], menus: ["doc", "folder"], kinds: ["cards", "sheets"], calls: ["ui.copy", "ui.open"] },
   "docs.write": { beside: [], menus: [], kinds: ["sheets"], calls: [] },
   "tasks.read": { beside: ["links.read", "events.hear"], menus: ["task", "list"], kinds: [], calls: ["ui.copy", "ui.open"] },
+  "agents.read": { beside: [], menus: [], kinds: [], calls: [], waits: "agents" },
 };
 
 const heldTo = (id, contributes, calls, asked) =>
@@ -69,7 +70,7 @@ const heldTo = (id, contributes, calls, asked) =>
   (HELD[id].beside.some((one) => asked.has(one)) ||
     HELD[id].calls.some((one) => calls.has(one)) ||
     HELD[id].kinds.some((kind) => added(contributes, kind).length > 0) ||
-    added(contributes, "bars").some((one) => HELD[id].menus.includes(one.where)));
+    added(contributes, "bars").some((one) => HELD[id].menus.includes(one.where) || one.when?.[HELD[id].waits] !== undefined));
 
 const SHEETS = { "ui.sheets": true, "ui.sheets-others": false };
 const isOwn = (id, { kind }) => kind.startsWith(`${id}/`);
