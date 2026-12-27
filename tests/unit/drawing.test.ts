@@ -44,3 +44,21 @@ describe("the diagrams plugin", () => {
     });
   }
 });
+
+describe("a schema its own drawing would leave something out of", () => {
+  const HALF = "erDiagram\n  cliente {\n    int id PK\n  }\n  cliente ||--o{\n";
+
+  test("is Mermaid's", async () => {
+    const svg = '<svg viewBox="0 0 160 50"><text>lent</text></svg>';
+    const mine = await drawer(async () => svg)(HALF, false);
+    assert.match(mine ?? "", /<text>lent<\/text>/);
+  });
+
+  test("shows what is understood of it when Mermaid cannot read it either", async () => {
+    const refusing = drawer(async () => {
+      throw new Error("unreadable");
+    });
+    assert.match((await refusing(HALF, false)) ?? "", /cliente/);
+    assert.equal(await refusing("sequenceDiagram\n  A->>", false), null);
+  });
+});

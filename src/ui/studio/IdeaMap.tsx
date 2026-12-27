@@ -111,13 +111,22 @@ export default function IdeaMap({
       (letter === "y" || e.shiftKey ? redo : undo)?.();
       return;
     }
-    if (!(e.target as Element).closest("[data-idea]")) return;
+    const focused = (e.target as Element).closest<HTMLElement>("[data-idea]");
+    const at = pathOf(focused?.dataset.idea);
+    // Shift+Tab is the way out of the map, so it goes where the browser takes it.
+    if (!at || (e.key === "Tab" && e.shiftKey)) return;
     const acts = new Map<string, () => void>([
-      ["Enter", () => added(withSibling(mind, chosen, fresh))],
-      ["Tab", () => added(withChild(mind, chosen, fresh))],
-      ["Delete", () => onChange(without(mind, chosen))],
-      ["Backspace", () => onChange(without(mind, chosen))],
-      ["F2", () => renameOld(chosen)],
+      ["Enter", () => added(withSibling(mind, at, fresh))],
+      ["Tab", () => added(withChild(mind, at, fresh))],
+      ["Delete", () => onChange(without(mind, at))],
+      ["Backspace", () => onChange(without(mind, at))],
+      [
+        "F2",
+        () => {
+          onChoose(at);
+          renameOld(at);
+        },
+      ],
     ]);
     const act = acts.get(e.key);
     if (!act) return;

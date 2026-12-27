@@ -23,7 +23,7 @@ import {
   writing,
 } from "./picture";
 import { CLASS_HEAD, CLASS_LINE, classScene, flowScene, type Scene } from "./scenes";
-import { readSchema, type Schema } from "./schema";
+import { isWhole, readSchema, type Schema } from "./schema";
 import { HEAD, ROW, schemaScene } from "./schemalayout";
 
 const RADII: Record<MindShape, number> = {
@@ -344,8 +344,9 @@ const classPicture = (diagram: Classes): Picture => {
   });
 };
 
-// Null for the kinds the window leaves to Mermaid, whose own drawing is the one people see.
-export const pictureOf = (source: string): Picture | null => {
+// Null for the kinds the window leaves to Mermaid, whose own drawing is the one people see. `partly` is for what Mermaid
+// could not read either: what is understood of it is worth more than its code.
+export const pictureOf = (source: string, partly = false): Picture | null => {
   const kind = kindOf(source);
   if (kind === "mindmap") {
     const mind = readMind(source);
@@ -353,7 +354,7 @@ export const pictureOf = (source: string): Picture | null => {
   }
   if (kind === "erDiagram") {
     const schema = readSchema(source);
-    return schema && schemaPicture(schema);
+    return schema && (partly || isWhole(schema)) ? schemaPicture(schema) : null;
   }
   if (kind === "flowchart") {
     const flow = readFlow(source);
