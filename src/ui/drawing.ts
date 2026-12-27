@@ -17,9 +17,9 @@ export const fontNow = () => getComputedStyle(document.body).fontFamily || "sans
 
 // The kinds it lets you work on by hand are drawn as its window draws them, with their places and their margin. One it
 // cannot draw goes to Mermaid, as any other kind.
-function drawnByHand(source: string, dark: boolean, named: string): string | null {
+function drawnByHand(source: string, dark: boolean, named: string, partly = false): string | null {
   try {
-    const picture = pictureOf(source);
+    const picture = pictureOf(source, partly);
     if (!picture) return null;
     const svg = svgOf(picture, PALETTES[dark ? "dark" : "light"], null, fontNow(), `${named}-`);
     return readable(svg.replace(/^<svg\b/, '<svg data-margined=""'), OWN_WORDS);
@@ -66,7 +66,13 @@ export function drawer(drawWithMermaid: DrawWithMermaid): Draw {
     const own = drawnByHand(source, dark, named);
     if (own) return own;
     const settings = mermaidSettings(dark, fontNow(), source);
-    return readable(await drawWithMermaid(stepsBroken(themesAsBefore(source)), named, settings), MERMAID_WORDS);
+    try {
+      return readable(await drawWithMermaid(stepsBroken(themesAsBefore(source)), named, settings), MERMAID_WORDS);
+    } catch (error) {
+      const part = drawnByHand(source, dark, named, true);
+      if (part) return part;
+      throw error;
+    }
   };
 
   return (source, dark, still = () => true) => {
