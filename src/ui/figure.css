@@ -28,8 +28,17 @@ figure.diagram svg {
 .diagram-sheet {
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--tisty-line) transparent;
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+/* One the engine draws may hide until it is used, and then nothing says that a wide drawing goes on. */
+.diagram-sheet::-webkit-scrollbar {
+  height: 10px;
+}
+.diagram-sheet::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: var(--tisty-faint) padding-box;
 }
 .diagram-sheet > svg {
   width: var(--diagram-wide, 100%);

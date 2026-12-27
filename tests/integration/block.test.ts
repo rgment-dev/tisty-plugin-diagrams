@@ -205,6 +205,26 @@ test("a frame as tall as the drawing is left alone", async (t) => {
   assert.equal(await page.frame.evaluate(() => document.body.style.overflowY), "");
 });
 
+// The browser of the tests hides every bar, so what is judged is the rule: one more of these two gives it back to the engine.
+test("the bar of a drawing wider than its room is its own, never one the engine hides", async (t) => {
+  const page = await drawnBlock(t);
+  await resized(page.frame, 60, 400);
+
+  const sheet = await page.sheet.evaluate((one) => {
+    const { scrollbarWidth, scrollbarColor, overflowX } = getComputedStyle(one);
+    const { height } = getComputedStyle(one, "::-webkit-scrollbar");
+    return { scrollbarWidth, scrollbarColor, overflowX, height, wide: one.scrollWidth > one.clientWidth };
+  });
+
+  assert.deepEqual(sheet, {
+    scrollbarWidth: "auto",
+    scrollbarColor: "auto",
+    overflowX: "auto",
+    height: "10px",
+    wide: true,
+  });
+});
+
 test("the open button asks for the block's window, and a refusal breaks nothing", async (t) => {
   const page = await drawnBlock(t, { answers: { "block.open": refuses("denied") } });
   const errors: string[] = [];
