@@ -40,7 +40,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
-| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar, once the person chooses your plugin to show it | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
+| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar, once the person chooses your plugin to show it | `hello` and `card.changed`; `tree.show` draws the rows, and with `page` in `trees` the page of the folder is told with `folder.changed` | `ui.cards` and `docs.read`; `ui.trees` |
 
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
 The icons are in `rules.json`, under `manifest`.
@@ -394,11 +394,15 @@ written yet, which refuses as `missing` what is asked by its id. It remembers
 what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
-`uses: { "mermaid@13": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`, and a view opened beside a
-document, `mine.open("view.html", { near: "2026-01-01-trip.md" })`: `near` comes
-only if your plugin may read it, as in Tisty. Nobody has saved a secret there,
-so `network.fetch` with one is refused as `unfit`, of cause `unset`: to test it
+`uses: { "mermaid@13": "path/to/library.js" }`. A sheet on a document of your
+own is `mine.open("sheet.html", { sheet: { doc: "2026-01-02-diary.md" } })`,
+and a view opened beside a document,
+`mine.open("view.html", { near: "2026-01-01-trip.md" })`: `near` comes
+only if your plugin may read it, as in Tisty. The page of a folder opens at one
+of its `opens` with
+`mine.open("folder.html", { folder: { open: "new-skill" } })`, and as before the
+folder is made with `folder: null` in there. Nobody has saved a secret there, so
+`network.fetch` with one is refused as `unfit`, of cause `unset`: to test it
 saved, answer that call yourself. So do with `tasks.create`, to test a page that
 has a task already.
 
@@ -515,6 +519,8 @@ These go in your package:
 
 - `bridge.ts`, `line.ts` and `patience.ts`: how a page talks to Tisty.
 - `look.ts` and `look.css`: how it looks like Tisty.
+- `words.css`: how what `docs.draw` gives looks, inside an element of class
+  `tisty-words`.
 - `draw.ts`: how it draws again without losing the focus.
 - `keys.ts`: which key was pressed, on a Mac and on any keyboard.
 

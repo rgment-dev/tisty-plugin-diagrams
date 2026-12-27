@@ -9,11 +9,12 @@ const READS_WAIT_MS = 6_000;
 // What asks the person counts from their click, which lasts a second.
 const ASKS_WAIT_MS = 700;
 
-const READS = /\.(?:list|get|search|check|plan|fetch)/;
+const READS = /\.(?:list|get|search|check|plan|fetch|draw)/;
 
 export const isRead = (method: string): boolean => READS.test(method);
+// Taking an entry out asks the person, so it is no write that waits its turn.
 export const isWrite = (method: string): boolean =>
-  /^(?:block|docs|store|tasks)\./.test(method) && patienceFor(method) === null;
+  /^(?:block|docs|store|tasks)\.(?!deleteEntry$)/.test(method) && patienceFor(method) === null;
 
 // Each says all there is to say, so a later one takes the place of an earlier one that Tisty was busy for.
 export const isReplaced = (method: string): boolean =>

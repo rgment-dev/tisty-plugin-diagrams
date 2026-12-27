@@ -70,12 +70,32 @@ interface Waiting {
   fail(why: Refused): void;
 }
 
+// What a page shows besides its words.
+const DRAWN = "img, svg, canvas, video, iframe, button, input, select, textarea";
+
 const waiting = new Map<number, Waiting>();
 // The refusals that came from Tisty, by their code: only of those can it tell the person why.
 const given = new WeakMap<Refused, number>();
 const heard = new Map<string, (args: unknown) => unknown>();
 const inLine = openLine((why) => why instanceof Refused && why.why === "busy");
 let sent = 0;
+let hasScreen = false;
+let hasBroken = false;
+
+for (const kind of ["error", "unhandledrejection"])
+  window.addEventListener(kind, () => {
+    hasBroken = true;
+  });
+
+const isDrawn = (one: Element) =>
+  one.shadowRoot !== null || (one.matches(DRAWN) && one.getClientRects().length > 0);
+
+// An error nobody took left the person with nothing to see, though this file still answers for the page.
+const isBlank = () =>
+  hasScreen &&
+  hasBroken &&
+  document.body.innerText.trim() === "" &&
+  !Array.from(document.body.querySelectorAll("*")).some(isDrawn);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -108,6 +128,7 @@ function toldOf(method: string, error: unknown): object {
 async function answered(method: string, params: unknown): Promise<object> {
   const hear = heard.get(method);
   if (!hear && !OWN.has(method)) return { error: UNKNOWN };
+  if (method === "ping" && isBlank()) return { error: FAILED };
   try {
     if (method === "look.changed") wear(params as Look);
     return { result: (await hear?.(params)) ?? null };
@@ -149,6 +170,7 @@ const opened = new Promise<{ port: MessagePort; hello: Hello }>((done) => {
       if (typeof said.method === "string") void answer(port, said.id, said.method, said.params);
       else settle(said.id, said);
     };
+    hasScreen = data.page !== "main";
     wear(data.look);
     done({ port, hello: data });
   });

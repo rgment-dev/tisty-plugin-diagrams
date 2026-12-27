@@ -68,6 +68,8 @@ export const ANSWERS = {
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
   "docs.moveEntry": { id: TASK.id, removed: true, title: null },
+  "docs.updateEntry": WRITTEN,
+  "docs.deleteEntry": { answer: "done", print: "0".repeat(64) },
   "permissions.ask": { lacks: null },
   "linked.list": { items: [], more: false },
   "linked.check": { items: [], next: null },
@@ -75,22 +77,27 @@ export const ANSWERS = {
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
   "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
-  "agents.check": { doorOpen: true, folder: null, held: 0, consented: false, allOn: false, agents: [], home: null },
+  "agents.check": { doorOpen: true, folder: null, held: 0, consented: false, allOn: false, agents: [], hookAgents: [], home: null },
   "agents.list": { items: [], next: null },
+  "agents.listDrafts": { items: [], next: null },
   "agents.getWaiting": { files: null, memories: [] },
   "agents.getReaders": { readers: [], short: [] },
   "agents.planSkill": { items: [], next: null },
   "agents.get": null,
   "agents.getDiff": { items: [], more: false },
+  "agents.getChanges": { proposal: null, unagreed: null },
   "agents.keep": { answer: "done" },
+  "agents.resolveChange": { answer: "done" },
   "agents.setHere": { answer: "done" },
   "agents.addLead": { answer: "done" },
   "agents.createRule": { answer: "done", id: "simulated" },
   "agents.copyRule": { answer: "done", id: "simulated" },
   "agents.createSkill": { answer: "done", id: "simulated" },
   "agents.moveSkill": { answer: "done" },
+  "agents.resolveDraft": { answer: "done", id: "simulated" },
   "agents.listHooks": { items: [], next: null },
   "agents.createHook": { answer: "done", id: "simulated" },
+  "agents.setHeader": { answer: "done" },
   "agents.setHook": { answer: "done" },
   "agents.runHook": {
     answer: "done",
@@ -102,8 +109,11 @@ export const ANSWERS = {
   },
   "agents.setHookEntry": { answer: "done" },
   "agents.openImport": { answer: "declined", brought: 0 },
+  "agents.runSync": { answer: "done" },
+  "agents.setSync": { answer: "done" },
   "agents.getMeters": { hooks: [], skills: [], countsSkills: false },
   "notices.show": { shown: true },
+  "docs.openLink": null,
   "ui.open": null,
   "ui.copy": null,
   "ui.save": { answer: "done" },
@@ -118,10 +128,10 @@ export const ANSWERS = {
   "block.hold": null,
   "block.update": null,
   "sheet.hold": null,
-  "sheet.resize": null,
   "card.resize": null,
   "card.openMenu": null,
   "card.copyPath": null,
+  "card.setEditing": null,
 };
 
 /// What a plugin keeps under store.own, for as long as the test lasts.
@@ -134,34 +144,41 @@ export function kept() {
     "store.list": () => ({ items: [...store.keys()].sort(), next: null }),
   };
 }
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
+export const BY_NAME = ["tasks.get", "docs.get", "docs.listEntries", "docs.draw", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
 // The pages that have each call. One that is not here is in all of them, and from any other page Tisty has no such call.
-const ASKING = ["main", "view", "card"];
-const BEHIND = ["main", "view"];
+const ASKING = ["main", "view", "card", "folder"];
+const BEHIND = ["main", "view", "folder"];
 export const PAGES = {
-  "ui.open": ["main", "view", "block", "sheet", "card"],
-  "ui.copy": ["view", "block", "block-window", "sheet", "card"],
-  "ui.save": ["view", "block", "block-window"],
+  "docs.openLink": ["main", "view", "block", "sheet", "card", "folder"],
+  "ui.open": ["main", "view", "block", "sheet", "card", "folder"],
+  "ui.copy": ["view", "block", "block-window", "sheet", "card", "folder"],
+  "ui.save": ["view", "block", "block-window", "folder"],
   "ui.leave": ["view"],
+  "docs.draw": ["main", "view", "block", "block-window", "sheet", "card", "folder"],
   "linked.ask": BEHIND,
-  "linked.check": ["main", "view", "block", "block-window", "block-picture"],
+  "linked.check": ["main", "view", "block", "block-window", "block-picture", "folder"],
   "linked.propose": ASKING,
   "linked.resolve": ASKING,
   "agents.keep": ASKING,
+  "agents.resolveChange": ASKING,
   "agents.setHere": ASKING,
   "agents.addLead": ASKING,
   "agents.createRule": ASKING,
   "agents.copyRule": ASKING,
   "agents.createSkill": ASKING,
   "agents.moveSkill": ASKING,
+  "agents.resolveDraft": ASKING,
   "agents.createHook": ASKING,
+  "agents.setHeader": ASKING,
   "agents.setHook": ASKING,
   "agents.setHookEntry": ASKING,
   "agents.runHook": ASKING,
   "agents.openImport": BEHIND,
+  "agents.runSync": ASKING,
+  "agents.setSync": ASKING,
   "processes.run": BEHIND,
   "sync.run": BEHIND,
   "notices.show": BEHIND,
@@ -173,15 +190,13 @@ export const PAGES = {
   "block.update": ["block-window"],
   "block.hold": ["block-window"],
   "sheet.hold": ["sheet"],
-  "sheet.resize": ["sheet"],
+  "docs.deleteEntry": ["sheet"],
   "card.resize": ["card"],
   "card.openMenu": ["card"],
   "card.copyPath": ["card"],
+  "card.setEditing": ["card"],
 };
-const LAYOUTS = { "sheet.hold": "own", "sheet.resize": "days" };
-const hasCall = (method, page, entry, contributes) =>
-  (!Object.hasOwn(PAGES, method) || PAGES[method].includes(page)) &&
-  (!Object.hasOwn(LAYOUTS, method) || added(contributes, "sheets").some((one) => one.entry === entry && one.layout === LAYOUTS[method]));
+const hasCall = (method, page) => !Object.hasOwn(PAGES, method) || PAGES[method].includes(page);
 
 const SIZED = {
   documentBytes: ["text"],
@@ -220,6 +235,7 @@ export function tooMuch(method, args) {
 }
 
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
+const FOLDER = { folder: "01K00000000000000000000002", open: null };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 // Told of what the person had open only where the plugin may read it: a document by its file, and a task by its id.
 const mayRead = (id, permissions) => permissions.includes(id.endsWith(".md") ? "docs.read" : "tasks.read");
@@ -232,11 +248,13 @@ export const helloIn = (language, page = "view", permissions = [], near = null) 
   ...(page === "view" && near !== null && mayRead(near, permissions) && { near }),
   ...(page === "sheet" && { sheet: { ...SHEET } }),
   ...(page === "card" && { card: CARD }),
+  ...(page === "folder" && { folder: { ...FOLDER } }),
 });
 const pagesOf = (entry, contributes) => {
   const is = (kind, field = "entry") => added(contributes, kind).some((one) => one[field] === entry);
   const them = [
     is("cards") && "card",
+    is("trees", "page") && "folder",
     is("sheets") && "sheet",
     is("blocks") && "block",
     is("blocks", "window") && "block-window",
@@ -393,7 +411,7 @@ async function served(built, told, uses) {
 
 export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
-  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page, entry, told.contributes)) return no("unknown");
+  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
@@ -458,9 +476,12 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     for (;;) taken(page, entry, kind, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet, near = null } = {}) => {
+  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet, folder, near = null } = {}) => {
     if (!pagesOf(entry, told.contributes).includes(kind)) throw new Error(`manifest.json does not open ${entry} as a page of kind ${kind}`);
     if (near !== null && kind !== "view") throw new Error(`${entry} is not the page of a view, and only a view is told what the person had open`);
+    if (folder && kind !== "folder") throw new Error(`${entry} is not the page of a folder`);
+    const at = folder?.open ?? null;
+    if (at !== null && !added(told.contributes, "trees").some((one) => one.page === entry && one.opens?.includes(at))) throw new Error(`manifest.json does not say "${at}" in the opens of ${entry}`);
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
@@ -472,8 +493,9 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     const inDocument = kind === "block";
     const hello = helloIn(language, kind, [...granted], near);
     if (sheet && !hello.sheet) throw new Error(`${entry} is not the page of a sheet`);
-    if (sheet) Object.assign(hello.sheet, sheet.doc === null && { title: null }, sheet);
-    const isWhole = ["view", "block-window"].includes(kind) || (kind === "sheet" && told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own"));
+    if (sheet) Object.assign(hello.sheet, sheet);
+    if (folder) Object.assign(hello.folder, folder);
+    const isWhole = ["view", "block-window", "sheet", "folder"].includes(kind);
     await page.evaluate(held, { address: server.own + entry, hello, inDocument, isWhole });
     hearing(page, entry, kind).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
