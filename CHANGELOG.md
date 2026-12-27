@@ -10,5 +10,5 @@ each thing they would notice.
 - Each permission says all that it is for.
 - A schema with something its own drawing would leave out, such as a table with an alias
   or a relation written in words, is drawn whole by Mermaid.
-- A drawing wider than its room always shows the bar that takes you to the rest of it.
+- While the pointer is over a drawing wider than its room, its bar is easier to see.
 - In a mind map, Shift+Tab goes back idea by idea and out of the map.
