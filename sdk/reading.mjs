@@ -132,7 +132,7 @@ export function unfiled({ categories = [] }, known = RULES.categories) {
     .map((one) => `manifest.json says "${one}" among its categories, which is none of Tisty's: say ${among}, and keep words of your own for keywords`);
 }
 
-/// What the manifest says past what Tisty takes, and each icon or colour that is none of Tisty's.
+/// What the manifest says past what Tisty takes, and each name in it that is none of Tisty's.
 export function misfit(said) {
   const { limits, ...names } = RULES.manifest;
   const contributes = said.contributes ?? {};
@@ -147,6 +147,7 @@ export function misfit(said) {
   worded("its id", said.id, limits.idCharacters);
   worded("its name", said.name, limits.nameCharacters);
   worded("its description", said.description, limits.descriptionCharacters);
+  drawn("its icon", said.icon, "icons");
   for (const { id, why } of said.permissions ?? []) worded(`the why of ${id}`, why, limits.whyCharacters);
   for (const [kind, limit] of Object.entries(MOST_BESIDE)) counted(kind, said[kind], limits[limit]);
   for (const [kind, limit] of Object.entries(MOST)) counted(`contributes.${kind}`, contributes[kind], limits[limit]);
@@ -156,6 +157,31 @@ export function misfit(said) {
       worded(`the title of ${name}`, one.title, kind === "settings" ? limits.settingTitleCharacters : limits.titleCharacters);
       drawn(`the icon of ${name}`, one.icon, "icons");
     }
+  }
+  for (const { kind, row } of contributes.sheets ?? []) {
+    worded(`the title of the row of ${kind}`, row?.title, limits.titleCharacters);
+    drawn(`the icon of the row of ${kind}`, row?.icon, "icons");
+  }
+  for (const { id, icon } of (contributes.trees ?? []).flatMap(({ sections = [] }) => sections)) {
+    drawn(`the icon of ${id} of sections`, icon, "icons");
+  }
+  for (const { id, folder, hides, opens } of contributes.trees ?? []) {
+    const name = `${id} of trees`;
+    worded(`the name of the folder of ${name}`, folder?.title, limits.folderCharacters);
+    drawn(`the icon of the folder of ${name}`, folder?.icon, "folder_icons");
+    drawn(`the hue of the folder of ${name}`, folder?.hue, "folder_hues");
+    counted(`the opens of ${name}`, opens, limits.opensMost);
+    for (const one of Array.isArray(hides) ? hides : []) drawn(`an option that ${name} hides`, one, "folder_options");
+  }
+  for (const kind of ["sheets", "cards"]) {
+    for (const { id, kind: type, panel, hides } of contributes[kind] ?? []) {
+      const name = `${id ?? type} of ${kind}`;
+      drawn(`the panel of ${name}`, panel, "panels");
+      for (const one of Array.isArray(hides) ? hides : []) drawn(`an option that ${name} hides`, one, "doc_options");
+    }
+  }
+  for (const { id, shows } of contributes.cards ?? []) {
+    for (const one of Array.isArray(shows) ? shows : []) drawn(`what ${id} of cards shows`, one, "card_shows");
   }
   for (const { id, folder } of contributes.create ?? []) {
     drawn(`the icon of the folder of ${id}`, folder?.icon, "folder_icons");
@@ -214,6 +240,7 @@ export function read(built) {
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
     ...added(contributes, "cards").map((one) => one.entry),
+    ...added(contributes, "trees").flatMap((one) => (one.page ? [one.page] : [])),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
@@ -237,6 +264,9 @@ export function read(built) {
   }
   for (const { id, root } of added(contributes, "cards")) {
     if (!said.permissions.some((one) => one.id === "docs.read" && one.folder === undefined && (one.root ?? root) === root)) refused.push(`card ${id} stands in a folder the plugin does not ask to read`);
+  }
+  for (const { id, page, opens = [] } of added(contributes, "trees")) {
+    if (opens.length > 0 && !page) refused.push(`tree ${id} opens at something and has no page`);
   }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
