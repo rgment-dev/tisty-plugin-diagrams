@@ -120,7 +120,13 @@ export default function IdeaMap({
       ["Tab", () => added(withChild(mind, at, fresh))],
       ["Delete", () => onChange(without(mind, at))],
       ["Backspace", () => onChange(without(mind, at))],
-      ["F2", () => renameOld(at)],
+      [
+        "F2",
+        () => {
+          onChoose(at);
+          renameOld(at);
+        },
+      ],
     ]);
     const act = acts.get(e.key);
     if (!act) return;

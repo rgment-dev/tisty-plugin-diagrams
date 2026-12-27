@@ -229,6 +229,20 @@ test("the keys act on the idea that has the focus, and Space chooses it", async 
   await page.reads(`${MAP}    Visor\n`);
 });
 
+test("F2 on another idea chooses it, so leaving its name with Escape stays on it", async (t) => {
+  const page = await opened(t);
+  await page.idea("Frase").click();
+  await page.idea("Frase").press("Shift+Tab");
+
+  await page.idea("Cifrado").press("F2");
+  assert.equal(await page.naming.inputValue(), "Cifrado");
+  await page.naming.press("Escape");
+  await page.naming.waitFor({ state: "detached" });
+
+  await page.chooses("Cifrado");
+  assert.equal(await page.frame.evaluate(() => document.activeElement?.textContent), "Cifrado");
+});
+
 test("Delete or Backspace takes the chosen idea with its branch, never the root", async (t) => {
   const page = await opened(t);
 
