@@ -199,6 +199,36 @@ test("Enter adds a sibling and Tab a child, named right away over the chosen pla
   );
 });
 
+test("Shift+Tab goes back idea by idea and out of the map, adding none", async (t) => {
+  const page = await opened(t);
+  const focused = () => page.frame.evaluate(() => document.activeElement?.textContent ?? "");
+  const inMap = () => page.frame.evaluate(() => !!document.activeElement?.closest("[data-idea]"));
+  await page.idea("Frase").click();
+
+  await page.idea("Frase").press("Shift+Tab");
+  assert.equal(await focused(), "Cifrado");
+  await page.idea("Cifrado").press("Shift+Tab");
+  assert.equal(await focused(), "Share");
+  await page.idea("Share").press("Shift+Tab");
+
+  assert.equal(await inMap(), false);
+  await page.reads(MAP);
+});
+
+test("the keys act on the idea that has the focus, and Space chooses it", async (t) => {
+  const page = await opened(t);
+  await page.idea("Frase").click();
+  await page.idea("Frase").press("Shift+Tab");
+
+  await page.idea("Cifrado").press("Space");
+  await page.chooses("Cifrado");
+  await page.idea("Cifrado").press("Shift+Tab");
+  await page.idea("Share").press("Tab");
+  await page.named("Visor");
+
+  await page.reads(`${MAP}    Visor\n`);
+});
+
 test("Delete or Backspace takes the chosen idea with its branch, never the root", async (t) => {
   const page = await opened(t);
 
