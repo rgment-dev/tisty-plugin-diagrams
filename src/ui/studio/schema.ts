@@ -1,4 +1,6 @@
 import { headerAlone, headerAt } from "./framing";
+import { literal } from "./naming";
+
 export type Key = "PK" | "FK" | "UK";
 export type End = "zero-one" | "one" | "zero-many" | "one-many";
 
@@ -84,7 +86,7 @@ const WORDS: readonly (readonly [string, End])[] = [
   ["one", "one"],
   ["1", "one"],
 ];
-const ENDING = WORDS.map(([said]) => said.replace(/[()+]/g, "\\$&")).join("|");
+const ENDING = WORDS.map(([said]) => literal(said)).join("|");
 const WORDED = new RegExp(
   String.raw`^\s*(${NAME})\s+(${ENDING})\s+(to|optionally to)\s+(${ENDING})\s+(${NAME})\s*:\s*(.*?)\s*$`,
   "iu",
