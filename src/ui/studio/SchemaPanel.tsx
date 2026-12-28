@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useHands, useSay } from "./handing";
 import { caption, field, Said, Section, Ticked } from "./panelbits";
-import { ENDS, type End, KEYS, type Key, type Schema } from "./schema";
+import { ENDS, type End, KEYS, type Key, type Schema, titleOf } from "./schema";
 import { toDbml, toSql } from "./schemaout";
 import {
   type Altered,
@@ -14,7 +14,7 @@ import {
   relationsOf,
   tableOf,
   tableRemoved,
-  tableRenamed,
+  tableTitled,
 } from "./scheming";
 import type { Word } from "./words";
 
@@ -52,6 +52,10 @@ export default function SchemaPanel({
       .then(() => setCopied(what))
       .catch(() => setCopied(null));
 
+  const titled = (name: string) => {
+    const one = tableOf(schema, name);
+    return one ? titleOf(one) : name;
+  };
   const table = picked?.kind === "table" ? tableOf(schema, picked.name) : undefined;
   const owner = picked?.kind === "column" ? tableOf(schema, picked.table) : undefined;
   const column = picked?.kind === "column" ? owner?.columns[picked.index] : undefined;
@@ -67,8 +71,8 @@ export default function SchemaPanel({
           <Said
             id="schema-table"
             label={t("schemaName")}
-            value={table.name}
-            onSay={(said) => onChange(tableRenamed(schema, table.name, said))}
+            value={titleOf(table)}
+            onSay={(said) => onChange(tableTitled(schema, table.name, said))}
           />
           <div className="flex gap-1.5">
             <button
@@ -89,7 +93,7 @@ export default function SchemaPanel({
         </Section>
       )}
       {column && owner && picked?.kind === "column" && (
-        <Section title={`${t("schemaColumn")} · ${owner.name}`}>
+        <Section title={`${t("schemaColumn")} · ${titleOf(owner)}`}>
           <Said
             id="schema-column"
             label={t("schemaName")}
@@ -170,7 +174,7 @@ export default function SchemaPanel({
           {(["fromEnd", "toEnd"] as const).map((side) => (
             <label key={side} className="flex flex-col gap-1">
               <span className={caption}>
-                {t("schemaSide", side === "fromEnd" ? relation.from : relation.to)}
+                {t("schemaSide", titled(side === "fromEnd" ? relation.from : relation.to))}
               </span>
               <select
                 className={field}

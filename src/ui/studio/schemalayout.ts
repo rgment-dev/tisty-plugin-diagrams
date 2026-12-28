@@ -1,6 +1,6 @@
 import type { Rect } from "./graphlayout";
 import { framed, type Joint, type Scene } from "./scenes";
-import type { Schema, Table } from "./schema";
+import { type Schema, type Table, titleOf } from "./schema";
 import { relationsOf } from "./scheming";
 
 export interface Box {
@@ -21,7 +21,7 @@ const PER_ROW = 3;
 export const wideOf = (table: Table) =>
   Math.max(
     180,
-    table.name.length * 8 + 40,
+    titleOf(table).length * 8 + 40,
     ...table.columns.map(
       (one) => (one.name.length + one.type.length + one.keys.join(",").length) * 7 + 70,
     ),

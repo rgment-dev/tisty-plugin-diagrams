@@ -23,7 +23,7 @@ import {
   writing,
 } from "./picture";
 import { CLASS_HEAD, CLASS_LINE, classScene, flowScene, type Scene } from "./scenes";
-import { isWhole, readSchema, type Schema } from "./schema";
+import { isWhole, readSchema, type Schema, titleOf } from "./schema";
 import { HEAD, ROW, schemaScene } from "./schemalayout";
 
 const RADII: Record<MindShape, number> = {
@@ -75,7 +75,8 @@ const schemaPicture = (schema: Schema): Picture => {
     size: scene.laid.size,
     drawn: (palette) =>
       graph(scene, palette, (name, box) => {
-        const rows = (byName.get(name)?.columns ?? []).map((column, index) => {
+        const table = byName.get(name);
+        const rows = (table?.columns ?? []).map((column, index) => {
           const y = box.y + HEAD + index * ROW + ROW / 2;
           const named = `${column.name}${column.required ? " *" : ""}`;
           const room = box.wide - 56 - column.type.length * 7;
@@ -119,7 +120,7 @@ const schemaPicture = (schema: Schema): Picture => {
           writing({
             x: box.x + 12,
             y: box.y + HEAD / 2,
-            text: fitted(name, box.wide - 24, 8),
+            text: fitted(table ? titleOf(table) : name, box.wide - 24, 8),
             size: 12.5,
             fill: palette.ink,
             bold: true,

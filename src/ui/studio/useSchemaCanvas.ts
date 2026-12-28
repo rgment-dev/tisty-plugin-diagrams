@@ -2,9 +2,10 @@ import { useMemo } from "react";
 import type { WireEdge } from "./FlowWire";
 import { useSay } from "./handing";
 import { type TableNode, tableHandles } from "./SchemaNodes";
+import { titleOf } from "./schema";
 import { schemaJointsOf, schemaLaid } from "./schemalayout";
 import { tablesPlaced } from "./schemaplaces";
-import { type Picked, relationChanged, tableRenamed } from "./scheming";
+import { type Picked, relationChanged, tableTitled } from "./scheming";
 import { useMoving } from "./useMoving";
 import type { Scheming } from "./useSchema";
 
@@ -75,8 +76,8 @@ export const useSchemaCanvas = (
               onPickColumn: (index) => pick({ kind: "column", table: table.name, index }),
               onName: () => setNaming({ kind: "table", name: table.name }),
               onNamed: (text) => {
-                if (text !== null && text.trim() !== table.name)
-                  change(tableRenamed(schema, table.name, text));
+                if (text !== null && text.trim() !== titleOf(table))
+                  change(tableTitled(schema, table.name, text));
                 setNaming(null);
               },
             },

@@ -53,21 +53,29 @@ export const tableAdded = (schema: Schema, wanted: string): Altered => {
   };
 };
 
+type Ends = Pick<Relation, "from" | "to">;
+
+// Only its two names change: one may be called as a word the line says between them.
+const relationNamed = (line: string, was: Ends, now: Ends): string => {
+  const said = line.slice(0, line.indexOf(":"));
+  const [indent] = said.split(was.from, 1);
+  const last = said.lastIndexOf(was.to);
+  const between = said.slice(indent.length + was.from.length, last);
+  return `${indent}${now.from}${between}${now.to}${line.slice(last + was.to.length)}`;
+};
+
 const renamedIn = (piece: Piece, from: string, to: string): Piece => {
   if (piece.kind === "table") return piece.name === from ? { ...piece, name: to } : piece;
-  // Lines the window keeps as written (`style`, `class`, relations in words) name tables too; comments do not count.
+  // Lines the window keeps as written (`style`, `class`) name tables too; comments do not count.
   if (piece.kind === "raw") return { ...piece, line: renamedLine(piece.line, from, to) };
   const { relation } = piece;
   if (relation.from !== from && relation.to !== from) return piece;
-  const { line: _line, ...rest } = relation;
-  return {
-    kind: "relation",
-    relation: {
-      ...rest,
-      from: rest.from === from ? to : rest.from,
-      to: rest.to === from ? to : rest.to,
-    },
+  const named = {
+    from: relation.from === from ? to : relation.from,
+    to: relation.to === from ? to : relation.to,
   };
+  const line = relation.line && relationNamed(relation.line, relation, named);
+  return { kind: "relation", relation: { ...relation, ...named, ...(line && { line }) } };
 };
 
 export const tableRenamed = (schema: Schema, from: string, wanted: string): Altered => {
@@ -82,6 +90,15 @@ export const tableRenamed = (schema: Schema, from: string, wanted: string): Alte
     },
     picked: { kind: "table", name: to },
   };
+};
+
+/** Gives a table the name it is drawn by: its alias, when it has one, or else its own. */
+export const tableTitled = (schema: Schema, name: string, wanted: string): Altered => {
+  if (!tableOf(schema, name)?.alias) return tableRenamed(schema, name, wanted);
+  const alias = wanted.trim().replace(/"/g, "'");
+  const picked: Picked = { kind: "table", name };
+  if (!alias) return { schema, picked };
+  return { schema: withTable(schema, name, (table) => touched(table, { alias })), picked };
 };
 
 export const tableRemoved = (schema: Schema, name: string): Altered => ({
