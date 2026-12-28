@@ -44,10 +44,24 @@ const UPWARD = `flowchart BT
 const LEFTWARD = `flowchart RL
   A[Pide] -->|Enviar al cliente para revisar| B[Revisa]`;
 
+const TWICE = `flowchart LR
+  A{Uno} --> B{Dos}
+  A -->|yes| B`;
+
 const OWNED = `classDiagram
   class Animal
   class Leg
   Animal "1" *-- "many" Leg : tiene`;
+
+const PUMPED = `flowchart TD
+  Tank[Rain tank] --> Check{Enough pressure?}
+  Check -->|yes| Drip[Drip line to the beds]
+  Check -->|no| Pump[Pump to the beds]`;
+
+const FILLED = `flowchart TD
+  Tank{Rain tank full?} -->|yes| Drip[Drip line to the beds]
+  Tank -->|no| Pump[Pump]
+  Pump --> Drip`;
 
 const rect = (x: number, y: number, wide = 100, tall = 40): Rect => ({ x, y, wide, tall });
 
@@ -135,6 +149,33 @@ const crowdingIn = (scene: Scene) => {
   ]);
   return { crossed, covering };
 };
+
+type Run = ReturnType<typeof runsOf>[number];
+
+const sharedPart = (own: Run, other: Run): Run => {
+  const x = Math.max(own.x, other.x);
+  const y = Math.max(own.y, other.y);
+  const wide = Math.min(own.x + own.wide, other.x + other.wide) - x;
+  const tall = Math.min(own.y + own.tall, other.y + other.tall) - y;
+  return { x, y, wide, tall };
+};
+
+const lastOf = (way: readonly { x: number; y: number }[], length: number) => {
+  const [before, tip] = way.slice(-2);
+  const part = Math.min(1, length / Math.hypot(before.x - tip.x, before.y - tip.y));
+  const back = { x: tip.x + (before.x - tip.x) * part, y: tip.y + (before.y - tip.y) * part };
+  return runsOf([back, tip])[0];
+};
+
+const farFrom = (spot: { x: number; y: number }, runs: readonly Run[]) =>
+  Math.min(
+    ...runs.map((run) =>
+      Math.hypot(
+        Math.max(run.x - spot.x, 0, spot.x - run.x - run.wide),
+        Math.max(run.y - spot.y, 0, spot.y - run.y - run.tall),
+      ),
+    ),
+  );
 
 const node = (id: string, x: number, y: number, shape = "process") =>
   ({
@@ -285,10 +326,49 @@ describe("a crowded drawing", () => {
     ["a long word on an arrow that comes back", flowOf(BACK)],
     ["a long word on a bottom-to-top arrow", flowOf(UPWARD)],
     ["a long word on a right-to-left arrow", flowOf(LEFTWARD)],
+    ["two arrows along the same line, one with a word", flowOf(TWICE)],
     ["a relation with words at its ends", classesOf(OWNED)],
   ] as const) {
     test(`draws ${name} with no arrow behind a shape and no word over another, all inside the drawing`, () => {
       assert.deepEqual(crowdingIn(scene), { crossed: [], covering: [] });
+    });
+  }
+
+  for (const [name, source] of [
+    ["two answers that leave a diamond together", PUMPED],
+    ["two answers beside an arrow that joins one of them", FILLED],
+  ] as const) {
+    test(`keeps each word on its own stretch and off its tip, with ${name}`, () => {
+      const { joints, routes } = routedIn(flowOf(source));
+      const runs = routes.map((route) => runsOf(route.way));
+      const answer = (said: string) => joints.findIndex((one) => one.label === said);
+
+      for (const [said, other] of [
+        ["yes", "no"],
+        ["no", "yes"],
+      ] as const) {
+        const at = answer(said);
+        const spot = { x: routes[at].labelX, y: routes[at].labelY };
+        const { wide, tall } = pillSize(said);
+        const box = { x: spot.x - wide / 2, y: spot.y - tall / 2, wide, tall };
+        const shared = runs
+          .flatMap((others, next) => (next === at ? [] : others))
+          .flatMap((theirs) =>
+            runs[at].filter((own) => sharedRun(own, [theirs])).map((own) => sharedPart(own, theirs)),
+          );
+
+        assert.notEqual(shared.length, 0, `${said} shares no stretch`);
+        assert.equal(
+          shared.some((run) => overlaps(box, run)),
+          false,
+          `${said} is on a shared stretch`,
+        );
+        assert.equal(overlaps(box, lastOf(routes[at].way, 10)), false, `${said} is over its tip`);
+        assert.ok(
+          farFrom(spot, runs[at]) < farFrom(spot, runs[answer(other)]),
+          `${said} is nearer the line of ${other}`,
+        );
+      }
     });
   }
 

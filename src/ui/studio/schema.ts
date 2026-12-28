@@ -17,6 +17,7 @@ export interface Column {
 
 export interface Table {
   readonly name: string;
+  readonly alias?: string;
   readonly columns: readonly Column[];
   readonly at?: { readonly x: number; readonly y: number };
   readonly block?: readonly string[];
@@ -67,7 +68,33 @@ const RELATION = new RegExp(
   String.raw`^\s*(${NAME})\s*(\|o|\|\||\}o|\}\|)(--|\.\.)(o\||\|\||o\{|\|\{)\s*(${NAME})\s*:\s*(.*?)\s*$`,
   "u",
 );
-const OPENER = new RegExp(String.raw`^\s*(${NAME})\s*\{\s*$`, "u");
+const WORDS: readonly (readonly [string, End])[] = [
+  ["one or zero", "zero-one"],
+  ["zero or one", "zero-one"],
+  ["one or more", "one-many"],
+  ["one or many", "one-many"],
+  ["many(1)", "one-many"],
+  ["1+", "one-many"],
+  ["zero or more", "zero-many"],
+  ["zero or many", "zero-many"],
+  ["many(0)", "zero-many"],
+  ["0+", "zero-many"],
+  ["many", "zero-many"],
+  ["only one", "one"],
+  ["one", "one"],
+  ["1", "one"],
+];
+const ENDING = WORDS.map(([said]) => said.replace(/[()+]/g, "\\$&")).join("|");
+const WORDED = new RegExp(
+  String.raw`^\s*(${NAME})\s+(${ENDING})\s+(to|optionally to)\s+(${ENDING})\s+(${NAME})\s*:\s*(.*?)\s*$`,
+  "iu",
+);
+const endSaid = (said: string) =>
+  WORDS.find(([one]) => one === said.toLowerCase())?.[1] as End;
+const OPENER = new RegExp(
+  String.raw`^(\s*)(${NAME})(?:\s*\[\s*(?:"([^"]+)"|(${NAME}))\s*\])?(\s*\{\s*)$`,
+  "u",
+);
 // Mermaid reads keys in any case; the window holds them as `PK`, `FK`, `UK`.
 const COLUMN =
   /^\s*(\S+)\s+(\S+?)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"([^"]*)")?\s*$/i;
@@ -80,6 +107,19 @@ const labelOf = (said: string) =>
   said.startsWith('"') && said.endsWith('"') ? said.slice(1, -1) : said;
 
 const relationOf = (line: string): Relation | null => {
+  const worded = WORDED.exec(line);
+  if (worded) {
+    const [, from, fromEnd, link, toEnd, to, label] = worded;
+    return {
+      from,
+      to,
+      fromEnd: endSaid(fromEnd),
+      toEnd: endSaid(toEnd),
+      identifying: link.toLowerCase() === "to",
+      label: labelOf(label),
+      line,
+    };
+  }
   const found = RELATION.exec(line);
   if (!found) return null;
   const [, from, left, dash, right, to, label] = found;
@@ -112,7 +152,8 @@ const columnOf = (line: string): Column | null => {
   };
 };
 
-type Building = Omit<Table, "columns" | "extra" | "block" | "opener"> & {
+type Building = Omit<Table, "columns" | "extra" | "block" | "opener" | "alias"> & {
+  alias?: string;
   opener?: string;
   columns: Column[];
   extra: string[];
@@ -168,11 +209,13 @@ export const readSchema = (source: string): Schema | null => {
     const opener = OPENER.exec(line);
     const relation = relationOf(line);
     if (opener) {
-      const one = table(opener[1]);
+      const one = table(opener[2]);
+      const alias = opener[3] ?? opener[4];
       // Mermaid joins two blocks of one table; the window would not know which one to write.
       if (one.block) return null;
       one.block = [line];
       one.opener = line;
+      if (alias) one.alias = alias;
       open = one;
       pieces.push({ kind: "table", name: one.name });
     } else if (relation) {
@@ -208,8 +251,12 @@ const placed = (table: Building, place?: Place): Table => {
   };
 };
 
+// Said bare, a word that also tells an end is not read as the relation's own.
+const TELLING = new RegExp(`^(?:${ENDING}|to)$`, "i");
 const quoted = (label: string) =>
-  /^[\p{L}\p{N}_-]+$/u.test(label) ? label : `"${label.replace(/"/g, "'")}"`;
+  /^[\p{L}\p{N}_-]+$/u.test(label) && !TELLING.test(label)
+    ? label
+    : `"${label.replace(/"/g, "'")}"`;
 
 export const relationLine = (one: Relation): string =>
   `  ${one.from} ${leftOf(one.fromEnd)}${one.identifying ? "--" : ".."}${rightOf(one.toEnd)} ${one.to} : ${quoted(one.label)}`;
@@ -222,14 +269,23 @@ export const columnLine = (one: Column, indent: string): string => {
   return `${indent}${bare(one.type, "string")} ${bare(one.name, "column")}${keys}${comment}`;
 };
 
+/** What a table is called where it is drawn. */
+export const titleOf = (table: Table): string => table.alias ?? table.name;
+
+const openerOf = (table: Table): string => {
+  const read = OPENER.exec(table.opener ?? "");
+  const alias = table.alias ? `["${table.alias}"]` : "";
+  return read ? `${read[1]}${table.name}${alias}${read[5]}` : `  ${table.name}${alias} {`;
+};
+
 const blockOf = (table: Table): string[] => {
   if (table.block) return [...table.block];
-  const opener = table.opener ?? `  ${table.name} {`;
+  const opener = openerOf(table);
   const indent = `${opener.slice(0, opener.length - opener.trimStart().length)}  `;
   const written = table.columns.find((one) => one.line)?.line;
   const inner = written ? written.slice(0, written.length - written.trimStart().length) : indent;
   return [
-    opener.replace(/^(\s*)\S+/, `$1${table.name}`),
+    opener,
     ...table.columns.map((one) => one.line ?? columnLine(one, inner)),
     ...table.extra,
     `${opener.slice(0, opener.length - opener.trimStart().length)}}`,

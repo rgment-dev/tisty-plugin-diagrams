@@ -5,6 +5,7 @@ import type { Altered } from "../../../src/ui/studio/scheming.ts";
 import { mermaid } from "./load.ts";
 
 const { readSchema, writeSchema } = await import("../../../src/ui/studio/schema.ts");
+const { PALETTES } = await import("../../../src/ui/studio/picture.ts");
 const { pictureOf } = await import("../../../src/ui/studio/pictures.ts");
 const { boxesOf } = await import("../../../src/ui/studio/schemalayout.ts");
 const { toDbml, toSql } = await import("../../../src/ui/studio/schemaout.ts");
@@ -20,6 +21,7 @@ const {
   tableMoved,
   tableRemoved,
   tableRenamed,
+  tableTitled,
 } = await import("../../../src/ui/studio/scheming.ts");
 
 // `⏎` is a line break, so a whole schema fits on its line.
@@ -33,6 +35,7 @@ erDiagram⏎  personas ||--o{ compartidos : publica⏎  compartidos ||--|{ versi
 erDiagram⏎  A ||--o| B : tiene⏎  B only one to zero or more C : usa⏎
 erDiagram
 erDiagram⏎  A {⏎    int id PK⏎    text nombre⏎  }⏎  %% tisty: A required nombre
+erDiagram⏎  A["El cliente"] {⏎    int id PK⏎  }⏎    B[Pedido]  {⏎    int id⏎  }⏎  A one or more optionally to 0+ B : hace⏎  B MANY(1) TO Only One A : "es de"
 `;
 
 // Schemas the window cannot keep without changing them, one per line.
@@ -44,8 +47,6 @@ graph TD⏎  a --> b
 
 // Schemas its own drawing would leave a table, a column or a relation out of, one per line.
 const NOT_WHOLE = `
-erDiagram⏎  A["Alias"] {⏎    int id PK⏎  }
-erDiagram⏎  A ||--o| B : tiene⏎  B only one to zero or more C : usa⏎
 erDiagram⏎  "Mi tabla" {⏎    int id⏎  }
 erDiagram⏎  A⏎  B {⏎    int id⏎  }
 `;
@@ -123,15 +124,79 @@ describe("reading and writing a schema", () => {
     );
   });
 
-  test("keeps a relation written in words as text it does not draw", () => {
+  test("reads a relation written in words as one it draws", () => {
     const schema = readSchema(unfolded(lines(WRITTEN)[2])) as Schema;
-    assert.equal(relationsOf(schema).length, 1);
+    assert.deepEqual(
+      relationsOf(schema).map((one) => [one.from, one.fromEnd, one.toEnd, one.to, one.label]),
+      [
+        ["A", "one", "zero-one", "B", "tiene"],
+        ["B", "one", "zero-many", "C", "usa"],
+      ],
+    );
     assert.equal(
       schema.pieces.some((one) => one.kind === "raw" && one.line.includes("only one")),
-      true,
+      false,
     );
   });
+
+  test("reads every ending Mermaid writes in words, in any case, solid or dashed", async () => {
+    for (const [said, end] of ENDINGS) {
+      for (const words of [said, said.toUpperCase()]) {
+        for (const [link, identifying] of [
+          ["to", true],
+          ["optionally to", false],
+        ] as const) {
+          const source = `erDiagram\n  A ${words} ${link} ${words} B : has`;
+
+          assert.equal(await valid(source), true, source);
+          assert.partialDeepStrictEqual(
+            relationsOf(readSchema(source) as Schema),
+            [{ from: "A", to: "B", fromEnd: end, toEnd: end, identifying, label: "has" }],
+            source,
+          );
+          assert.notEqual(pictureOf(source), null, source);
+        }
+      }
+    }
+  });
+
+  test("reads an alias, quoted or bare, and draws it in place of the name", () => {
+    for (const written of ['["El cliente"]', "[Cliente]", ' [ "El cliente" ]']) {
+      const source = `erDiagram\n  A${written} {\n    int id PK\n  }`;
+      const alias = written.replace(/[["\]]/g, "").trim();
+      const drawn = pictureOf(source)?.drawn(PALETTES.light) ?? "";
+
+      assert.partialDeepStrictEqual((readSchema(source) as Schema).tables, [{ name: "A", alias }]);
+      assert.ok(drawn.includes(`>${alias}</text>`), source);
+      assert.equal(drawn.includes(">A</text>"), false, source);
+    }
+  });
+
+  test("writes SQL and DBML by a table's name, not its alias", () => {
+    const schema = readSchema('erDiagram\n  A["El cliente"] {\n    int id PK\n  }') as Schema;
+
+    assert.ok(toSql(schema).includes("CREATE TABLE A ("));
+    assert.ok(toDbml(schema).includes("Table A {"));
+    assert.equal(`${toSql(schema)}${toDbml(schema)}`.includes("cliente"), false);
+  });
 });
+
+const ENDINGS = [
+  ["one or zero", "zero-one"],
+  ["zero or one", "zero-one"],
+  ["one or more", "one-many"],
+  ["one or many", "one-many"],
+  ["many(1)", "one-many"],
+  ["1+", "one-many"],
+  ["zero or more", "zero-many"],
+  ["zero or many", "zero-many"],
+  ["many(0)", "zero-many"],
+  ["0+", "zero-many"],
+  ["many", "zero-many"],
+  ["only one", "one"],
+  ["one", "one"],
+  ["1", "one"],
+] as const;
 
 const BASE = unfolded(
   "erDiagram⏎  personas ||--o{ compartidos : publica⏎  personas {⏎    uuid id PK⏎    text alias⏎  }⏎  compartidos {⏎    text id PK⏎    uuid persona_id⏎  }",
@@ -228,6 +293,91 @@ describe("changing a schema", () => {
       kind: "table",
       name: "personas_2",
     });
+  });
+});
+
+const NAMED = unfolded(
+  'erDiagram⏎  A["El cliente"] {⏎    int id PK⏎  }⏎  A one to many B : has',
+);
+
+// One per row: the schema, what is done → the text it leaves.
+const WORDED_DONE: [string, string, (schema: Schema) => Altered, string][] = [
+  [
+    "a new title of an aliased table changes its alias, not its name",
+    NAMED,
+    (schema) => tableTitled(schema, "A", 'El "nuevo"'),
+    "erDiagram⏎  A[\"El 'nuevo'\"] {⏎    int id PK⏎  }⏎  A one to many B : has",
+  ],
+  [
+    "an empty title leaves the alias",
+    NAMED,
+    (schema) => tableTitled(schema, "A", "  "),
+    NAMED,
+  ],
+  [
+    "a title of a table with no alias renames it",
+    NAMED,
+    (schema) => tableTitled(schema, "B", "C"),
+    'erDiagram⏎  A["El cliente"] {⏎    int id PK⏎  }⏎  A one to many C : has',
+  ],
+  [
+    "renaming an aliased table keeps its alias and the words of its relation",
+    NAMED,
+    (schema) => tableRenamed(schema, "A", "Z"),
+    'erDiagram⏎  Z["El cliente"] {⏎    int id PK⏎  }⏎  Z one to many B : has',
+  ],
+  [
+    "a new column in an aliased table keeps its alias",
+    NAMED,
+    (schema) => columnAdded(schema, "A"),
+    'erDiagram⏎  A["El cliente"] {⏎    int id PK⏎    string column⏎  }⏎  A one to many B : has',
+  ],
+  [
+    "renaming a table called like an ending changes its name, not the words",
+    "erDiagram⏎  one one to one B : one_of",
+    (schema) => tableRenamed(schema, "one", "two"),
+    "erDiagram⏎  two one to one B : one_of",
+  ],
+  [
+    "renaming the second table of a relation in words leaves its label",
+    "erDiagram⏎  A one or many optionally to many(0) zero : zero",
+    (schema) => tableRenamed(schema, "zero", "z"),
+    "erDiagram⏎  A one or many optionally to many(0) z : zero",
+  ],
+  [
+    "renaming a table that points at itself in words renames both ends",
+    "erDiagram⏎    many many to many many : has",
+    (schema) => tableRenamed(schema, "many", "node"),
+    "erDiagram⏎    node many to many node : has",
+  ],
+  [
+    "a label that is also an ending is written in quotes",
+    NAMED,
+    (schema) => relationChanged(schema, 0, { label: "one" }),
+    'erDiagram⏎  A["El cliente"] {⏎    int id PK⏎  }⏎  A ||--o{ B : "one"',
+  ],
+  [
+    "a changed relation in words is written with signs",
+    NAMED,
+    (schema) => relationChanged(schema, 0, { toEnd: "one-many", identifying: false }),
+    'erDiagram⏎  A["El cliente"] {⏎    int id PK⏎  }⏎  A ||..|{ B : has',
+  ],
+];
+
+describe("changing a schema with aliases and words", () => {
+  test("does each change and leaves valid Mermaid that reads back the same", async () => {
+    for (const [said, source, change, after] of WORDED_DONE) {
+      const made = change(readSchema(unfolded(source)) as Schema);
+      const written = writeSchema(made.schema);
+      assert.equal(written, unfolded(after), said);
+      assert.equal(await valid(written), true, said);
+      assert.equal(writeSchema(readSchema(written) as Schema), written, said);
+      assert.deepEqual(
+        relationsOf(readSchema(written) as Schema).map(({ line: _line, ...one }) => one),
+        relationsOf(made.schema).map(({ line: _line, ...one }) => one),
+        said,
+      );
+    }
   });
 });
 

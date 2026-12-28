@@ -259,6 +259,9 @@ export const endWordBox = (at: Point, side: Position, said: string): Rect => {
   return { x, y: word.y - END_WORD_TALL / 2, wide, tall: END_WORD_TALL };
 };
 
+const BESIDE = 4;
+// Room worked out in decimals is never exactly none.
+const CLEAR = 1e-6;
 const ROUGH = [0.5, 0.25, 0.75];
 const FINE = [0.1, 0.9, 0.4, 0.6];
 
@@ -274,7 +277,10 @@ const spotsAlong = (
   });
   const along = [...runs].reverse().flatMap(([a, b]) => parts.map((part) => at(a, b, part)));
   const beside = runs.flatMap(([a, b]) => {
-    const step = a.x === b.x ? { x: size.wide / 2 + 4, y: 0 } : { x: 0, y: size.tall / 2 + 4 };
+    const step =
+      a.x === b.x
+        ? { x: size.wide / 2 + BESIDE, y: 0 }
+        : { x: 0, y: size.tall / 2 + BESIDE };
     return parts.flatMap((part) => {
       const spot = at(a, b, part);
       return [
@@ -307,6 +313,23 @@ export const sharedRun = (run: Rect, runs: readonly Rect[]) =>
       ? own.wide === 0 && own.x === run.x && own.y < run.y + run.tall && run.y < own.y + own.tall
       : own.tall === 0 && own.y === run.y && own.x < run.x + run.wide && run.x < own.x + own.wide,
   );
+
+const sharedPart = (run: Rect, other: Rect): Rect[] => {
+  if (!sharedRun(run, [other])) return [];
+  const x = Math.max(run.x, other.x);
+  const y = Math.max(run.y, other.y);
+  const wide = Math.min(run.x + run.wide, other.x + other.wide) - x;
+  const tall = Math.min(run.y + run.tall, other.y + other.tall) - y;
+  return [{ x, y, wide, tall }];
+};
+
+const TIP = 14;
+
+const tipBox = (at: Point, side: Position): Rect => {
+  const wide = flatSide(side) ? TIP : TIP * 2;
+  const tall = flatSide(side) ? TIP * 2 : TIP;
+  return { x: at.x - wide / 2, y: at.y - tall / 2, wide, tall };
+};
 
 type Meeting = {
   readonly at: number;
@@ -458,23 +481,29 @@ export const routesOf = (joints: readonly Joint[], shapes: readonly Rect[]): Rou
     });
     const outside = (spot: Point) =>
       within ? size.wide * size.tall - covered(box(spot), within, 0) : 0;
-    const crossed = lines
-      .flatMap((runs, other) => (other === at ? [] : runs))
-      .filter((run) => !sharedRun(run, lines[at]));
+    const others = lines.flatMap((runs, other) => (other === at ? [] : runs));
+    const crossed = others.filter((run) => !sharedRun(run, lines[at]));
     const crossing = (spot: Point) =>
       crossed.reduce((sum, run) => sum + covered(box(spot), run, 1), 0);
+    const common = others.flatMap((run) => lines[at].flatMap((own) => sharedPart(own, run)));
+    const doubtful = (spot: Point) =>
+      common.reduce((sum, run) => sum + covered(box(spot), run, BESIDE + 2), 0);
+    const tip = tipBox(route.to, route.toSide);
     // A word over another cannot be read, a line under a word reads as cut, a word past the margin only makes the picture grow.
+    // One where two arrows run together could be of either, and one over a tip hides where its arrow goes; under a shape it is lost.
     const cost = (spot: Point) =>
       shapes.reduce((sum, one) => sum + covered(box(spot), one, 2), 0) +
       taken.reduce((sum, one) => sum + covered(box(spot), one, 4), 0) * 100 +
       crossing(spot) * 40 +
+      doubtful(spot) +
+      covered(box(spot), tip, 0) * 2 +
       outside(spot) / 4;
     const finest = (spots: readonly Point[]) =>
-      spots.find((one) => cost(one) === 0) ??
+      spots.find((one) => cost(one) < CLEAR) ??
       spots.slice(1).reduce((best, one) => (cost(one) < cost(best) ? one : best), spots[0]);
     const rough = spotsAlong(route, size, ROUGH);
     const spot =
-      rough.find((one) => cost(one) === 0) ??
+      rough.find((one) => cost(one) < CLEAR) ??
       finest([...rough, ...spotsAlong(route, size, FINE).slice(1)]);
     taken.push(box(spot));
     return { ...route, labelX: spot.x, labelY: spot.y };

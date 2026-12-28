@@ -1,7 +1,7 @@
 import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
 import Renaming from "./Renaming";
 import { SIDES } from "./ShapeNodes";
-import type { Table } from "./schema";
+import { type Table, titleOf } from "./schema";
 import { HEAD, ROW } from "./schemalayout";
 
 export type TableData = {
@@ -62,7 +62,12 @@ export function TableCard({ id, data, selected }: NodeProps<TableNode>) {
         style={{ height: HEAD }}
       >
         {data.naming ? (
-          <Renaming text={table.name} label={data.label} onDone={data.onNamed} className="w-full" />
+          <Renaming
+            text={titleOf(table)}
+            label={data.label}
+            onDone={data.onNamed}
+            className="w-full"
+          />
         ) : (
           <button
             type="button"
@@ -72,7 +77,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableNode>) {
             onDoubleClick={data.onName}
             className="w-full cursor-[inherit] truncate bg-transparent text-left font-semibold"
           >
-            {table.name}
+            {titleOf(table)}
           </button>
         )}
       </div>
