@@ -156,7 +156,10 @@ test("words proposed are let go only once the person accepts them", async (t) =>
 
 test("each word is told as it is written, and the last one told is what the window shows", async (t) => {
   const page = await diagramWindow(t);
-  await page.text.press("ControlOrMeta+End");
+  await page.text.evaluate((field: HTMLTextAreaElement) => {
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  });
 
   await page.text.pressSequentially("  B->>A: sí, ñandú ✓", { delay: 5 });
 
