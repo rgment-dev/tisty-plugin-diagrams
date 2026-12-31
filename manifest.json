@@ -1,8 +1,8 @@
 {
   "id": "diagrams",
   "name": "Diagrams",
-  "version": "0.1.9",
-  "api": "1.0.0",
+  "version": "0.2.0",
+  "api": "1.1.0",
   "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
   "categories": ["visuals", "developers"],
   "keywords": ["mermaid", "flowchart", "mind map", "database", "classes", "gantt"],
@@ -13,7 +13,7 @@
   },
   "repository": "https://github.com/rgment-dev/tisty-plugin-diagrams",
   "license": "MIT AND LicenseRef-ART-1.0",
-  "tisty": ">=1.61.0",
+  "tisty": ">=1.62.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {
@@ -29,7 +29,7 @@
     {
       "id": "blocks.write",
       "required": false,
-      "why": "Write a diagram back to its document when you press Save in its window."
+      "why": "Write a diagram back to its document when you press Save in its window, and keep what you have not saved if Tisty closes."
     },
     {
       "id": "ui.copy",
