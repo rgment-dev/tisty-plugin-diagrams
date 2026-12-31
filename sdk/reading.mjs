@@ -7,6 +7,9 @@ export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars":
 
 export const added = (contributes, kind) => contributes[kind] ?? [];
 
+/// Whether one of its creates is a whole document, and no block of its own.
+export const startsWhole = (contributes) => added(contributes, "create").some(({ language }) => language === undefined);
+
 export function real(path) {
   try {
     return realpathSync.native(path);
@@ -74,7 +77,7 @@ function unstartable(contributes, bytes, limits) {
   const creates = added(contributes, "create");
   if (creates.length > limits.creates) wrong.push(`manifest.json contributes ${creates.length} create, over the ${limits.creates} it may`);
   for (const { id, language, starts = [] } of creates) {
-    if (!contributes.blocks.some((one) => one.language === language)) wrong.push(`create ${id} writes ${language}, a block manifest.json does not declare`);
+    if (language !== undefined && !contributes.blocks.some((one) => one.language === language)) wrong.push(`create ${id} writes ${language}, a block manifest.json does not declare`);
     if (starts.length === 0) wrong.push(`create ${id} has nothing to start from`);
     if (starts.length > limits.starts) wrong.push(`create ${id} has ${starts.length} starts, over the ${limits.starts} it may`);
     for (const { source } of starts) {
@@ -132,6 +135,60 @@ export function unfiled({ categories = [] }, known = RULES.categories) {
     .map((one) => `manifest.json says "${one}" among its categories, which is none of Tisty's: say ${among}, and keep words of your own for keywords`);
 }
 
+const DRAWN = "path:";
+const LONGEST_DRAWN = 1024;
+const MOST_DIGITS = 4;
+const TOLD = { H: 1, V: 1, M: 2, L: 2, T: 2, S: 4, Q: 4, C: 6, A: 7 };
+
+/// Whether it is a drawing of its own as Tisty takes one: the `d` of one SVG path, some of it on the square of 24.
+export function isDrawn(icon) {
+  if (typeof icon !== "string" || !icon.startsWith(DRAWN)) return false;
+  const line = icon.slice(DRAWN.length);
+  if (line.length > LONGEST_DRAWN || !/^[Mm]/.test(line)) return false;
+  let read = 0;
+  const next = (pattern) => {
+    pattern.lastIndex = read;
+    const found = pattern.exec(line);
+    if (found) read = pattern.lastIndex;
+    return found;
+  };
+  const number = () => {
+    const [said, whole, part] = next(/[+-]?(\d*)(\.\d*)?/y);
+    return whole.length > MOST_DIGITS || part === "." || !/\d/.test(said) ? undefined : Number(said);
+  };
+  const flag = () => next(/[01]/y)?.[0];
+  const isOn = (point) => point.every((one) => one >= 0 && one <= 24);
+  let [at, begun, shows] = [[0, 0], [0, 0], false];
+  while (read < line.length) {
+    const said = line[read++];
+    if (said === " ") continue;
+    const command = said.toUpperCase();
+    if (command === "Z") {
+      at = begun;
+      continue;
+    }
+    if (!/[A-Za-z]/.test(said) || !Object.hasOwn(TOLD, command)) return false;
+    next(/ */y);
+    let moves = command === "M";
+    do {
+      const told = [];
+      for (let n = 0; n < TOLD[command]; n++) {
+        if (n > 0) next(/ *,? */y);
+        told.push(command === "A" && (n === 3 || n === 4) ? flag() : number());
+      }
+      if (told.includes(undefined)) return false;
+      const from = said === command ? [0, 0] : at;
+      const last = told.at(-1);
+      const to = command === "H" ? [from[0] + last, at[1]] : command === "V" ? [at[0], from[1] + last] : [from[0] + told.at(-2), from[1] + last];
+      if (moves) begun = to;
+      else shows ||= isOn(at) || isOn(to);
+      at = to;
+      moves = false;
+    } while (next(/ *,? *(?=[\d+.-])/y));
+  }
+  return shows;
+}
+
 /// What the manifest says past what Tisty takes, and each name in it that is none of Tisty's.
 export function misfit(said) {
   const { limits, ...names } = RULES.manifest;
@@ -142,7 +199,8 @@ export function misfit(said) {
   };
   const worded = (what, text, most) => wrong.push(...over(what, text, most));
   const drawn = (what, name, list) => {
-    if (typeof name === "string" && !names[list].includes(name)) wrong.push(`${what} is "${name}", which is none of manifest.${list} in sdk/rules.json`);
+    const isOwn = list === "icons" && isDrawn(name);
+    if (typeof name === "string" && !isOwn && !names[list].includes(name)) wrong.push(`${what} is "${name}", which is none of manifest.${list} in sdk/rules.json`);
   };
   worded("its id", said.id, limits.idCharacters);
   worded("its name", said.name, limits.nameCharacters);
@@ -208,6 +266,55 @@ export function tooEarly({ api, tisty }, since = RULES.since) {
   return [`manifest.json says "${tisty}" as its tisty, and the first that has the API ${api} is ${first}: an older one would install the plugin and lack its calls, so say ">=${first}"`];
 }
 
+const isOlder = (api, since) => {
+  const [asked, first] = [api, since].map((one) => String(one).split(".").map(Number));
+  return asked[0] < first[0] || (asked[0] === first[0] && asked[1] < first[1]);
+};
+
+/// What it uses of a later API than the one it asks for: an older Tisty would take the plugin, and lack that.
+export function behind({ api, icon, permissions = [], uses = [], contributes = {} }, calls = []) {
+  const came = new Map(RULES.permissions.map((one) => [one.id, one.came]));
+  const draws = (fence) => added(contributes, "blocks").some(({ language }) => language === fence);
+  const isChosen = (kind) => added(contributes, kind).some(({ root }) => root === "chosen");
+  const waits = new Set(added(contributes, "bars").flatMap(({ when }) => Object.keys(when ?? {})));
+  const icons = [
+    icon,
+    ...["bars", "views", "captures"].flatMap((kind) => added(contributes, kind).map((one) => one.icon)),
+    ...added(contributes, "sheets").map(({ row }) => row?.icon),
+    ...added(contributes, "trees").flatMap(({ sections = [] }) => sections.map((one) => one.icon)),
+  ];
+  const used = [
+    ...permissions.map(({ id }) => [id, came.get(id)]),
+    ...(added(contributes, "trees").length > 1 ? [["a second tree", "1.1"]] : []),
+    ...(startsWhole(contributes) ? [["a create with no block", "1.1"]] : []),
+    ...["filter", "folder", "mirror"].filter((one) => waits.has(one)).map((one) => [`an option that waits for a ${one}`, "1.1"]),
+    ...(icons.some(isDrawn) ? [["an icon of its own", "1.1"]] : []),
+    ...["trees", "cards"].filter(isChosen).map((kind) => [`${kind} over the folders the person chooses`, "1.1"]),
+    ...(added(contributes, "cards").some(({ root }) => root === "type") ? [["a card over a type of document", "1.1"]] : []),
+    ...uses.flatMap((one) => (RULES.lent?.[one] && !draws(RULES.lent[one].draws) ? [[`${one} and draws none of its blocks`, RULES.lent[one].since]] : [])),
+    ...[...calls].map((name) => [name, RULES.came?.[name]]),
+  ];
+  return used
+    .filter(([, since]) => since && isOlder(api, since))
+    .map(([what, since]) => `the plugin uses ${what}, which came with the API ${since}, and manifest.json asks for ${api}: say "api": "${since}.0" and "tisty": ">=${RULES.since[since]}"`);
+}
+
+/// The files that are a program for some system, by their ending or by how they begin. A script in text is none: Tisty runs nothing of a package.
+const programsIn = (bytes, { endings, starts }) => {
+  const begins = (one, { hex, zero_within: within }) => {
+    const start = Buffer.from(hex, "hex");
+    return one.subarray(0, start.length).equals(start) && (within === undefined || one.subarray(0, within).includes(0));
+  };
+  return [...bytes].filter(([name, one]) => endings.includes(name.split(".").slice(1).pop()?.toLowerCase()) || starts.some((start) => begins(one, start))).map(([name]) => name);
+};
+
+/// The programs it carries: refused in a plugin of the API that forbids them, and told ahead to one of an older API.
+export function carried({ api }, bytes, programs = RULES.programs) {
+  const names = programsIn(bytes, programs);
+  if (isOlder(api, programs.since)) return { refused: [], warned: names.map((name) => `${name} is a program: Tisty refuses it in a plugin of the API ${programs.since} or later, so leave it out before you ask for one`) };
+  return { refused: names.map((name) => `${name} is a program, and a plugin brings only what its page loads`), warned: [] };
+}
+
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -233,10 +340,10 @@ export function read(built) {
   for (const { id, required } of said.permissions) {
     if (required && known.get(id)?.optional_only) refused.push(`${id} is one the person may always refuse: ask for it with "required": false`);
   }
-  refused.push(...misfit(said));
+  refused.push(...misfit(said), ...behind(said), ...carried(said, bytes).refused);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || asks.has("clock.own") || asks.has("files.hear") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
     ...added(contributes, "cards").map((one) => one.entry),
@@ -246,6 +353,7 @@ export function read(built) {
   for (const [id, kind] of Object.entries(ADDS)) {
     if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
   }
+  if (startsWhole(contributes) && !asks.has("ui.commands")) refused.push("manifest.json contributes a create with no block and does not ask for ui.commands");
   const hosts = said.permissions.filter((one) => one.id === "network.fetch").flatMap((one) => one.hosts ?? []);
   for (const { id, kind, host } of contributes.settings) {
     if (kind === "secret" && !hosts.includes(host)) refused.push(`setting ${id} keeps a secret for ${host ?? "no host"}, which is not among the hosts of network.fetch`);

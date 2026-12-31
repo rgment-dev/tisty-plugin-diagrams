@@ -1,7 +1,10 @@
+import { doesOf } from "./does.ts";
 import { patienceFor } from "./patience.ts";
 
 // Tisty runs four calls of a plugin at once, of all its pages together: two pages reading leave none refused.
 const READS_AT_ONCE = 2;
+// Tisty sends two of a plugin at once, and refuses the third.
+const SENT_AT_ONCE = 2;
 // Tisty keeps 32 waiting, and refuses the next one with no place in its line.
 const WRITES_AT_ONCE = 16;
 const AGAIN_MS = 100;
@@ -11,10 +14,19 @@ const ASKS_WAIT_MS = 700;
 
 const READS = /\.(?:list|get|search|check|plan|fetch|draw)/;
 
-export const isRead = (method: string): boolean => READS.test(method);
+// The person may be asked before it goes out, however long they take, so no reading waits behind it.
+export const isSent = (method: string): boolean => /^network\.fetch$/.test(method);
+// What came after the first version of the API says itself what it does, and no name has to tell it.
+export const isRead = (method: string): boolean => {
+  const does = doesOf(method);
+  return does === null ? READS.test(method) && !isSent(method) : does === "reads";
+};
 // Taking an entry out asks the person, so it is no write that waits its turn.
-export const isWrite = (method: string): boolean =>
-  /^(?:block|docs|store|tasks)\.(?!deleteEntry$)/.test(method) && patienceFor(method) === null;
+export const isWrite = (method: string): boolean => {
+  const does = doesOf(method);
+  if (does !== null) return does === "writes";
+  return /^(?:block|docs|store|tasks)\.(?!deleteEntry$)/.test(method) && patienceFor(method) === null;
+};
 
 // Each says all there is to say, so a later one takes the place of an earlier one that Tisty was busy for.
 export const isReplaced = (method: string): boolean =>
@@ -68,18 +80,22 @@ export function openLine(isBusy: (why: unknown) => boolean): Line {
   const writing = turns(WRITES_AT_ONCE);
   const latest = new Map<string, symbol>();
   const showing = turns(1);
+  const sending = turns(SENT_AT_ONCE);
   return (method, work) => {
     // What the plugin keeps is read as its last writes left it, so it waits behind them.
-    if (/^store\.(?:get|list)$/.test(method)) {
+    if (method.startsWith("store.") && isRead(method)) {
       return writing(() => unlessBusy(work, isBusy, READS_WAIT_MS));
     }
     if (isRead(method)) return reading(() => unlessBusy(work, isBusy, READS_WAIT_MS));
+    if (isSent(method)) return sending(() => unlessBusy(work, isBusy, READS_WAIT_MS));
     if (isInOrder(method)) return showing(() => unlessBusy(work, isBusy, ASKS_WAIT_MS));
     if (isReplaced(method)) {
       const mine = Symbol(method);
       latest.set(method, mine);
       return unlessBusy(work, isBusy, ASKS_WAIT_MS, () => latest.get(method) === mine);
     }
+    // The page may go right after, and with it what waited here.
+    if (/^drafts\.hold$/.test(method)) return work();
     // Asked again from here, it would land over a later one, and be lost with the page.
     return isWrite(method) ? writing(work) : unlessBusy(work, isBusy, ASKS_WAIT_MS);
   };

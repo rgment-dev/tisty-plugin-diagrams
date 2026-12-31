@@ -30,6 +30,8 @@ export interface Hands {
 
 interface Props {
   readonly source: string;
+  /** What the person left here without saving, if anything. */
+  readonly left: string | null;
   readonly dark: boolean;
   /** Where Tisty shows each change to the person and writes it itself, as in an assistant's file or without the permission to write. */
   readonly asks: boolean;
@@ -38,8 +40,9 @@ interface Props {
   readonly hands: Hands;
 }
 
-interface MovedProps {
+interface WhichProps {
   readonly words: Words;
+  readonly why: string;
   readonly disabled: boolean;
   /** How many times they pressed Save with this still unanswered. */
   readonly askedAgain: number;
@@ -47,7 +50,7 @@ interface MovedProps {
   onKeep(): void;
 }
 
-function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
+function Which({ words, why, disabled, askedAgain, onTake, onKeep }: WhichProps) {
   const question = useRef<HTMLDivElement>(null);
   const [before] = useState(askedAgain);
   const again = askedAgain !== before;
@@ -59,13 +62,13 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
     <div
       ref={question}
       role="group"
-      aria-label={words.moved}
+      aria-label={why}
       tabIndex={-1}
       // The press may have been on Tisty's header, and then this page has no focus to show.
       className={`flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5 outline-none ${again ? "bg-accent-soft" : ""}`}
     >
       <p key={askedAgain} className="m-0 text-[12.5px] text-urgent" role="alert">
-        {words.moved}
+        {why}
       </p>
       <button type="button" className={button} disabled={disabled} onClick={onTake}>
         {words.takeTheirs}
@@ -77,13 +80,13 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
   );
 }
 
-export function DiagramWindow({ source, dark, asks, language, words, hands }: Props) {
+export function DiagramWindow({ source, left, dark, asks, language, words, hands }: Props) {
   // What they wrote may be lost, so that goes before the reason.
   const whyNotSaved = (error: unknown) => {
     const reasons = { invalid: words.tooLong, "too-big": words.tooLong };
     return `${words.notSaved} ${hands.why(error, reasons) ?? words.tryAgain}`;
   };
-  const saving = useSaving(source, asks, hands.block, whyNotSaved);
+  const saving = useSaving(source, left, asks, hands.block, whyNotSaved);
   const { text, canSave, theirs } = saving;
   // What did not leave as an image or a copy is said only while the text is the one it was made from.
   const [notTaken, setNotTaken] = useState<{ text: string; said: string } | null>(null);
@@ -164,8 +167,9 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
           ),
       )}
       {theirs !== null && (
-        <Moved
+        <Which
           words={words}
+          why={theirs.wasLeft ? words.wasLeft : words.moved}
           disabled={saving.saving}
           askedAgain={saving.askedAgain}
           onTake={saving.takeTheirs}

@@ -121,6 +121,13 @@
   background: var(--tisty-sheet, Canvas);
   box-shadow: var(--shade);
 }
+/* What sdk/drag.ts takes, and the place where it would land. */
+:where([data-taken]) {
+  opacity: 0.5;
+}
+:where([data-over]) {
+  background: var(--tisty-active, transparent);
+}
 :where(.trouble) {
   color: var(--tisty-urgent, currentColor);
 }

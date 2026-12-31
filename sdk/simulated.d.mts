@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Hello, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
+import type { Hello, LiveKind, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
 
 type Refuses = () => never;
 type Answer<M extends keyof TistyMethods> =
@@ -53,6 +53,16 @@ export interface Mine {
     method: M,
     args: PluginMethods[M]["args"],
   ): Promise<Told>;
+  /**
+   * Tells a page a new value of what it watches with `live.watch`, once it has the first one: what `answers` says of
+   * that call. `args` tells one from another when it watches the same call twice.
+   */
+  change<M extends keyof TistyMethods>(
+    page: Frame,
+    method: M,
+    value: TistyMethods[M]["value"] | null,
+    how?: { kind?: LiveKind; args?: Partial<TistyMethods[M]["args"]> },
+  ): Promise<void>;
   /** Runs a command of the manifest, on what the person ran it, and tells whether it was done. */
   command(id: string, on?: Omit<PluginMethods["command.run"]["args"], "command">): Promise<boolean>;
 }

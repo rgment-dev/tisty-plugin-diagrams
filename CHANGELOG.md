@@ -3,6 +3,15 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.2.0
+
+- If Tisty closes before you save a diagram, what you had not saved is there when you open
+  it again, and you choose whether to keep it or use what the document says.
+- You can take from it the permission to write, to copy or to save images, and lose only
+  that. Without the one to write, Tisty shows you each change before it goes in the
+  document, and what you do not save is not kept.
+- It needs Tisty 1.62 or later.
+
 ## 0.1.9
 
 - The first version published from a repository of its own. It does the same as the one

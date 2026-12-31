@@ -38,7 +38,7 @@
   "permissions": {
     "ui.blocks": "Dibujar cada diagrama Mermaid en su lugar, abrirlo en una ventana propia para trabajarlo, y dibujarlo en papel, en Word y en lo que compartes.",
     "ui.bars": "Poner el tipo de diagrama, Exportar y Guardar en el encabezado de su ventana.",
-    "blocks.write": "Escribir un diagrama en su documento cuando presionas Guardar en su ventana.",
+    "blocks.write": "Escribir un diagrama en su documento cuando presionas Guardar en su ventana, y conservar lo que no guardaste si Tisty se cierra.",
     "ui.copy": "Copiar un diagrama como imagen o como texto.",
     "ui.save": "Guardar un diagrama como PNG, JPG o SVG donde elijas.",
     "libraries.bundled": "Trabajar un diagrama a mano con React Flow, sobre React."

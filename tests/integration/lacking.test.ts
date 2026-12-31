@@ -12,6 +12,7 @@ import {
   quiet,
   SEQUENCE,
 } from "../diagrams.ts";
+import { whenUnsaved } from "../unsaved.ts";
 
 const SCHEMA = "erDiagram\n  ORDER {\n    int id\n  }\n";
 const MAP = "mindmap\n  root((Viaje))\n    Ruta\n";
@@ -87,7 +88,14 @@ for (const [kind, source] of Object.entries({ SEQUENCE, SCHEMA, MAP }))
     await page.saveable(false);
     assert.equal(await page.text.inputValue(), mine);
     assert.equal(await page.alert.count(), 0);
-    assert.equal(asked(page.mine, "block.update").length, 0);
+    for (const method of [
+      "drafts.get",
+      "drafts.hold",
+      "drafts.save",
+      "drafts.drop",
+      "block.update",
+    ] as const)
+      assert.equal(asked(page.mine, method).length, 0, method);
   });
 
 test("without blocks.write, a change the person turns down stays in the window, not saved", async (t) => {
@@ -106,6 +114,43 @@ test("without blocks.write, a change the person turns down stays in the window, 
   await page.saveable(true);
 });
 
+for (const held of [true, false])
+  test(`when blocks.write goes with the window open, ${held ? "what was held" : "what is typed later"} is asked to the person`, async (t) => {
+    let may = true;
+    const { "drafts.hold": hold, "drafts.save": save, "drafts.drop": drop } = whenUnsaved();
+    const page = await diagramWindow(t, {
+      answers: {
+        "drafts.hold": (args: { text: string }) => (may ? hold(args) : refuses("denied")()),
+        "drafts.save": () => (may ? save() : refuses("missing")()),
+        "drafts.drop": () => (may ? drop() : refuses("missing")()),
+      },
+    });
+    const mine = `${SEQUENCE}  B->>A: mine\n`;
+    may = held;
+    await page.text.fill(mine);
+    await page.says(mine);
+    may = false;
+
+    for (const [times, answer] of [
+      [1, "declined"],
+      [2, "done"],
+    ] as const) {
+      await page.saveable(true);
+      await page.save();
+      await eventually(() => page.proposals().length === times, "nothing was proposed");
+      await page.mine.ask(page.frame, "block.decided", {
+        answer,
+        source: answer === "done" ? mine : SEQUENCE,
+      });
+      await quiet();
+      assert.equal(await page.text.inputValue(), mine);
+    }
+
+    await page.saveable(false);
+    assert.deepEqual(page.proposals(), [{ source: mine }, { source: mine }]);
+    assert.deepEqual(page.writes(), []);
+  });
+
 for (const why of ["denied", "failed"] as const)
   test(`without blocks.write, the person is told to save when Tisty answers ${why} and takes no note`, async (t) => {
     const page = await diagramWindow(t, {
@@ -117,4 +162,5 @@ for (const why of ["denied", "failed"] as const)
 
     await page.alert.waitFor();
     assert.equal(await page.alert.textContent(), en.notHeld);
+    await page.says("");
   });
