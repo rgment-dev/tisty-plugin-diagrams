@@ -29,6 +29,4 @@ export const es: Words = {
   notRead: "No se pudo leer este diagrama.",
   retry: "Reintentar",
   moved: "Este diagrama cambió en su documento desde que lo abriste.",
-  onlyShown:
-    "Diagramas no tiene permiso para escribir en tus documentos, así que aquí solo puedes ver este diagrama. Dale ese permiso para trabajarlo.",
 };

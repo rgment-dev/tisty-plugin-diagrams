@@ -31,10 +31,8 @@ export interface Hands {
 interface Props {
   readonly source: string;
   readonly dark: boolean;
-  /** Where Tisty shows each change to the person and writes it itself, as in an assistant's file. */
+  /** Where Tisty shows each change to the person and writes it itself, as in an assistant's file or without the permission to write. */
   readonly asks: boolean;
-  /** Whether it may write in the document: without it, the diagram is only looked at. */
-  readonly writes: boolean;
   readonly language: string;
   readonly words: Words;
   readonly hands: Hands;
@@ -79,7 +77,7 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
   );
 }
 
-export function DiagramWindow({ source, dark, asks, writes, language, words, hands }: Props) {
+export function DiagramWindow({ source, dark, asks, language, words, hands }: Props) {
   // What they wrote may be lost, so that goes before the reason.
   const whyNotSaved = (error: unknown) => {
     const reasons = { invalid: words.tooLong, "too-big": words.tooLong };
@@ -153,9 +151,6 @@ export function DiagramWindow({ source, dark, asks, writes, language, words, han
 
   return (
     <main className="flex h-full flex-col bg-desk">
-      {!writes && (
-        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-soft">{words.onlyShown}</p>
-      )}
       {troubles.map(
         (trouble) =>
           trouble && (
@@ -179,7 +174,7 @@ export function DiagramWindow({ source, dark, asks, writes, language, words, han
       )}
       <DiagramStudio
         text={text}
-        onText={writes ? saving.setText : null}
+        onText={saving.setText}
         dark={dark}
         locale={language}
         draw={hands.draw}

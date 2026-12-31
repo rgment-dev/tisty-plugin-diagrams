@@ -7,8 +7,7 @@ import { dictionaryOf, sayIn } from "./words";
 
 export interface StudioProps {
   readonly text: string;
-  /** Null where the diagram is only looked at. */
-  readonly onText: ((text: string) => void) | null;
+  readonly onText: (text: string) => void;
   readonly dark: boolean;
   readonly locale: string;
   readonly draw: Draw;
@@ -22,8 +21,7 @@ const unheard = () => {};
 
 function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onText" | "dark">>) {
   const t = useSay();
-  const byHand = useEditor(text, onText ?? unheard, dark);
-  const editor = onText && byHand;
+  const editor = useEditor(text, onText, dark);
   return (
     <div className="flex min-h-0 flex-1">
       {editor?.board ?? <Canvas source={text} dark={dark} />}
@@ -36,19 +34,16 @@ function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onTe
           <label htmlFor="diagram-text" className="text-[12px] font-semibold text-soft">
             {t("diagramText")}
           </label>
-          {onText && <span className="ml-auto text-[11px] text-accent">{t("diagramLive")}</span>}
+          <span className="ml-auto text-[11px] text-accent">{t("diagramLive")}</span>
         </div>
         <textarea
           id="diagram-text"
           spellCheck={false}
           value={text}
-          readOnly={onText === null}
-          onChange={(e) => onText?.(e.target.value)}
+          onChange={(e) => onText(e.target.value)}
           className="scroller min-h-0 flex-1 resize-none rounded-md border border-line bg-desk p-3 font-mono text-[12.5px] leading-relaxed text-ink outline-none focus:border-accent"
         />
-        {onText && (
-          <small className="text-[12px] leading-snug text-faint">{t("diagramKeptAsWritten")}</small>
-        )}
+        <small className="text-[12px] leading-snug text-faint">{t("diagramKeptAsWritten")}</small>
       </aside>
     </div>
   );

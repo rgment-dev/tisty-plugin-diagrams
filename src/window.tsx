@@ -12,6 +12,7 @@ import { NotRead } from "./ui/NotRead.tsx";
 import { wordsIn } from "./words/index.ts";
 
 const { permissions } = await hello;
+// Without it Tisty shows each change to the person.
 const writes = permissions.includes("blocks.write");
 
 const hands: Hands = {
@@ -19,7 +20,7 @@ const hands: Hands = {
     write: writeBlock,
     propose: proposeBlock,
     read: async () => (await readBlock()).source,
-    hold: writes ? holdBlock : async () => {},
+    hold: holdBlock,
     onDecided: (hear) => onAsked("block.decided", hear),
   },
   images: imagesAllowed(permissions),
@@ -47,8 +48,7 @@ function draw() {
         <DiagramWindow
           source={block.source}
           dark={dataset.theme === "dark"}
-          asks={block.asks === true}
-          writes={writes}
+          asks={block.asks === true || !writes}
           language={lang}
           words={words}
           hands={hands}
