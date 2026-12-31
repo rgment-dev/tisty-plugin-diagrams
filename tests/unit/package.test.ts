@@ -18,6 +18,7 @@ const KINDS: Record<string, string> = {
 };
 
 // What the archive of a plugin may hold, as Tisty's own limits say.
+const LONGEST_WORDS = 60;
 const MOST_FILES = 2_000;
 const MOST_FILE_BYTES = 32 << 20;
 const MOST_TOTAL_BYTES = 128 << 20;
@@ -214,7 +215,7 @@ describe("the words of its header", () => {
         reasoned.map((one) => one.id),
       );
       for (const word of [...Object.values(said.bars), ...Object.values(said.reasons)])
-        assert.ok(word);
+        assert.ok(word && (word as string).length <= LONGEST_WORDS, word as string);
       assert.ok(said.bars.save.includes("{document}"));
     });
 

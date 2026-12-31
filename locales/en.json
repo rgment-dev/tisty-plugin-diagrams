@@ -30,7 +30,7 @@
     "save": "Save to “{document}”"
   },
   "reasons": {
-    "export": "Diagrams may neither copy nor save images",
+    "export": "Not allowed to copy or save images",
     "save": "There is nothing new to save"
   }
 }

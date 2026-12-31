@@ -32,7 +32,7 @@
     "save": "Enregistrer dans « {document} »"
   },
   "reasons": {
-    "export": "Diagrammes n'a pas la permission de copier ni d'enregistrer des images",
+    "export": "Sans permission pour copier ni enregistrer des images",
     "save": "Il n'y a rien de nouveau à enregistrer"
   },
   "permissions": {

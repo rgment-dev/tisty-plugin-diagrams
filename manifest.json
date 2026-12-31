@@ -193,7 +193,7 @@
         "where": "block",
         "command": "export",
         "menu": true,
-        "reason": "Diagrams may neither copy nor save images"
+        "reason": "Not allowed to copy or save images"
       },
       {
         "id": "save",
