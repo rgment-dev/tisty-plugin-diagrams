@@ -28,17 +28,17 @@
     },
     {
       "id": "blocks.write",
-      "required": true,
+      "required": false,
       "why": "Write a diagram back to its document when you press Save in its window."
     },
     {
       "id": "ui.copy",
-      "required": true,
+      "required": false,
       "why": "Copy a diagram as an image or as text."
     },
     {
       "id": "ui.save",
-      "required": true,
+      "required": false,
       "why": "Save a diagram as a PNG, JPG or SVG where you choose."
     },
     {
@@ -187,7 +187,14 @@
       { "id": "kind-flowchart", "title": "Freeform diagram", "where": "block" },
       { "id": "kind-classdiagram", "title": "Class diagram", "where": "block" },
       { "id": "kind-other", "title": "Mermaid diagram", "where": "block" },
-      { "id": "export", "title": "Export", "where": "block", "command": "export", "menu": true },
+      {
+        "id": "export",
+        "title": "Export",
+        "where": "block",
+        "command": "export",
+        "menu": true,
+        "reason": "Not allowed to copy or save images"
+      },
       {
         "id": "save",
         "title": "Save to “{document}”",

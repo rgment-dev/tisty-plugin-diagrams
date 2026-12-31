@@ -230,7 +230,7 @@ for (const [what, row] of [
   });
 
 test("a refused copy is said not to have worked", async (t) => {
-  const page = await diagramWindow(t, { without: ["ui.copy"] });
+  const page = await diagramWindow(t, { answers: { "ui.copy": refuses("denied") } });
   await page.exporting();
 
   await page.row(en.copyImage).click();

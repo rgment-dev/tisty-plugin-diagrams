@@ -48,7 +48,7 @@ export default function SchemaPanel({
   const { copy: toClipboard } = useHands();
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (said: string, what: string) =>
-    void toClipboard(said)
+    void toClipboard?.(said)
       .then(() => setCopied(what))
       .catch(() => setCopied(null));
 
@@ -217,15 +217,19 @@ export default function SchemaPanel({
           </button>
         </Section>
       )}
-      <div className="flex items-center gap-1.5">
-        <button type="button" className={button} onClick={() => copy(toSql(schema), "SQL")}>
-          {t("schemaCopySql")}
-        </button>
-        <button type="button" className={button} onClick={() => copy(toDbml(schema), "DBML")}>
-          {t("schemaCopyDbml")}
-        </button>
-        {copied && <output className="text-[12px] text-faint">{t("schemaCopied", copied)}</output>}
-      </div>
+      {toClipboard && (
+        <div className="flex items-center gap-1.5">
+          <button type="button" className={button} onClick={() => copy(toSql(schema), "SQL")}>
+            {t("schemaCopySql")}
+          </button>
+          <button type="button" className={button} onClick={() => copy(toDbml(schema), "DBML")}>
+            {t("schemaCopyDbml")}
+          </button>
+          {copied && (
+            <output className="text-[12px] text-faint">{t("schemaCopied", copied)}</output>
+          )}
+        </div>
+      )}
     </div>
   );
 }

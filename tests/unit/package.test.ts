@@ -18,6 +18,7 @@ const KINDS: Record<string, string> = {
 };
 
 // What the archive of a plugin may hold, as Tisty's own limits say.
+const LONGEST_WORDS = 60;
 const MOST_FILES = 2_000;
 const MOST_FILE_BYTES = 32 << 20;
 const MOST_TOTAL_BYTES = 128 << 20;
@@ -89,6 +90,22 @@ describe("what the manifest bundles", () => {
 });
 
 describe("what it takes from Tisty", () => {
+  test("is no permission besides these", () => {
+    assert.deepEqual(
+      manifest.permissions.map((one: { id: string }) => one.id),
+      ["ui.blocks", "ui.bars", "blocks.write", "ui.copy", "ui.save", "libraries.bundled"],
+    );
+  });
+
+  test("is needed only to draw, to have its window and to build it: the person may take the rest", () => {
+    assert.deepEqual(
+      manifest.permissions.flatMap((one: { id: string; required: boolean }) =>
+        one.required ? [one.id] : [],
+      ),
+      ["ui.blocks", "ui.bars", "libraries.bundled"],
+    );
+  });
+
   test("is the one Mermaid Tisty lends, at the address the drawing asks for", () => {
     assert.deepEqual(manifest.uses, ["mermaid@13"]);
     assert.ok(read("src", "api", "mermaid.ts").includes(`@uses/${manifest.uses[0]}/library.js`));
@@ -198,7 +215,7 @@ describe("the words of its header", () => {
         reasoned.map((one) => one.id),
       );
       for (const word of [...Object.values(said.bars), ...Object.values(said.reasons)])
-        assert.ok(word);
+        assert.ok(word && (word as string).length <= LONGEST_WORDS, word as string);
       assert.ok(said.bars.save.includes("{document}"));
     });
 

@@ -10,14 +10,16 @@ const KINDS = ["mindmap", "erDiagram", "flowchart", "classDiagram", "other"] as 
 export interface Header {
   readonly kind: (typeof KINDS)[number];
   readonly canSave: boolean;
+  readonly canExport: boolean;
 }
 
-const itemsOf = ({ kind, canSave }: Header): UiSetItemsArgs["items"] => [
+const itemsOf = ({ kind, canSave, canExport }: Header): UiSetItemsArgs["items"] => [
   ...KINDS.map((one) => ({
     kind: "bar" as const,
     id: `kind-${one.toLowerCase()}`,
     active: one === kind,
   })),
+  { kind: "bar", id: "export", disabled: !canExport },
   { kind: "bar", id: "save", disabled: !canSave },
 ];
 

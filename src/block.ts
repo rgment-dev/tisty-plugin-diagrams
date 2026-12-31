@@ -1,10 +1,10 @@
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { fitHeight, openWindow, readBlock, tellDrawing, tellPress } from "./api/block.ts";
-import { copyImage, saveImage } from "./api/images.ts";
+import { imagesAllowed } from "./api/images.ts";
 import { drawWithMermaid } from "./api/mermaid.ts";
 import { barWith } from "./ui/bar.ts";
 import { drawer } from "./ui/drawing.ts";
-import { exportMenu } from "./ui/export-menu.ts";
+import { exportMenu, leaves } from "./ui/export-menu.ts";
 import { figureWith } from "./ui/figure.ts";
 import { roomFor } from "./ui/room.ts";
 import { wordsIn } from "./words/index.ts";
@@ -21,7 +21,7 @@ function exportFrom(button: HTMLButtonElement) {
     source,
     dark: isDark(),
     draw,
-    images: { save: saveImage, copy: copyImage },
+    images,
     why: saidOf,
   };
   const card = exportMenu(button, exported, words(), {
@@ -48,10 +48,13 @@ async function redraw({ writing = false } = {}) {
   await tellDrawing(figure.shot(isDark()));
 }
 
-await hello;
+const images = imagesAllowed((await hello).permissions);
 const read = await readBlock();
 let source = read.source;
-const bar = barWith({ exportFrom, open: read.opens ? openWindow : null });
+const bar = barWith({
+  exportFrom: leaves(images) ? exportFrom : null,
+  open: read.opens ? openWindow : null,
+});
 const figure = figureWith(bar.box, { press: tellPress });
 document.body.append(figure.box);
 const room = roomFor(figure.box, fitHeight);

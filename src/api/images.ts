@@ -14,3 +14,9 @@ export async function copyImage(svg: string): Promise<void> {
 export async function copyText(text: string): Promise<void> {
   await call("ui.copy", { text });
 }
+
+/** The ways out the person lets it use. */
+export const imagesAllowed = (permissions: readonly string[]) => ({
+  save: permissions.includes("ui.save") ? saveImage : null,
+  copy: permissions.includes("ui.copy") ? copyImage : null,
+});

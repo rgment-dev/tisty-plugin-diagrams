@@ -32,6 +32,7 @@
     "save": "Guardar en «{document}»"
   },
   "reasons": {
+    "export": "Sin permiso para copiar ni guardar imágenes",
     "save": "No hay nada nuevo que guardar"
   },
   "permissions": {

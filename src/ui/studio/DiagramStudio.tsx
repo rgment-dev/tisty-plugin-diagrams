@@ -11,7 +11,7 @@ export interface StudioProps {
   readonly dark: boolean;
   readonly locale: string;
   readonly draw: Draw;
-  readonly copy: (text: string) => Promise<void>;
+  readonly copy: ((text: string) => Promise<void>) | null;
   /** Told whether a field holds words the text does not have yet. One function for its life. */
   readonly onTyping?: (typing: boolean) => void;
   readonly looks: Looks;

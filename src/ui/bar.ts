@@ -6,7 +6,8 @@ const TOLD_MS = 2_500;
 const LETTER_MS = 70;
 
 interface Actions {
-  exportFrom(button: HTMLButtonElement): void;
+  /** Null where nothing may leave as an image. */
+  readonly exportFrom: ((button: HTMLButtonElement) => void) | null;
   /** Opens the diagram's window, or null where Tisty opens none. */
   readonly open: (() => void) | null;
 }
@@ -19,14 +20,19 @@ export interface Bar {
 
 export function barWith({ exportFrom, open }: Actions): Bar {
   const said = made("output");
-  const exporting = made("button", { type: "button", ariaHasPopup: "menu" });
-  exporting.addEventListener("click", () => exportFrom(exporting));
+  const exporting =
+    exportFrom &&
+    made("button", {
+      type: "button",
+      ariaHasPopup: "menu",
+      onclick: ({ currentTarget }: MouseEvent) => exportFrom(currentTarget as HTMLButtonElement),
+    });
   const opening = open && made("button", { type: "button", onclick: open });
   let telling: ReturnType<typeof setTimeout> | undefined;
   return {
-    box: made("div", { className: "diagram-bar" }, said, exporting, ...(opening ? [opening] : [])),
+    box: made("div", { className: "diagram-bar" }, said, ...[exporting, opening].filter((one) => one !== null)),
     setWords(words) {
-      exporting.textContent = words.export;
+      if (exporting) exporting.textContent = words.export;
       if (opening) opening.textContent = words.open;
     },
     tell(what) {
