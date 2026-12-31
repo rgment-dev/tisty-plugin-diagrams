@@ -3,7 +3,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
 import words from "../src/words/studio/en.json" with { type: "json" };
-import { unsavedOf } from "./unsaved.ts";
+import { unsavedOf, whenUnsaved } from "./unsaved.ts";
 
 export { eventually };
 export const SEQUENCE = "sequenceDiagram\n  A->>B: hola\n";
@@ -133,12 +133,21 @@ export interface Item {
 
 export async function diagramWindow(
   t: TestContext,
-  { source = SEQUENCE, asks = false, ...how }: How & { source?: string; asks?: boolean } = {},
+  {
+    source = SEQUENCE,
+    asks = false,
+    left = null,
+    ...how
+  }: How & { source?: string; asks?: boolean; left?: string | null } = {},
 ) {
   const mine = await tisty(t, {
     uses: LENT,
     ...how,
-    answers: { "block.get": { source, asks, opens: false, language: "mermaid" }, ...how.answers },
+    answers: {
+      "block.get": { source, asks, opens: false, language: "mermaid" },
+      ...whenUnsaved(undefined, left),
+      ...how.answers,
+    },
   });
   const frame = await mine.open("window.html");
   await resized(frame, 1000, 700);

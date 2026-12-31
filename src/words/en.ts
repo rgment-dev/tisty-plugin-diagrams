@@ -26,4 +26,6 @@ export const en = {
   notRead: "This diagram could not be read.",
   retry: "Try again",
   moved: "This diagram changed in its document since you opened it.",
+  wasLeft:
+    "You left changes to this diagram without saving them. Keep yours, or use what the document says?",
 };

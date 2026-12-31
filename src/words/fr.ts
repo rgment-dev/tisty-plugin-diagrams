@@ -30,4 +30,6 @@ export const fr: Words = {
   notRead: "Ce diagramme n'a pas pu être lu.",
   retry: "Réessayer",
   moved: "Ce diagramme a changé dans son document depuis que tu l'as ouvert.",
+  wasLeft:
+    "Tu as laissé des modifications non enregistrées dans ce diagramme. Tu gardes les tiennes ou ce que dit le document ?",
 };

@@ -29,4 +29,6 @@ export const es: Words = {
   notRead: "No se pudo leer este diagrama.",
   retry: "Reintentar",
   moved: "Este diagrama cambió en su documento desde que lo abriste.",
+  wasLeft:
+    "Dejaste cambios sin guardar en este diagrama. ¿Sigues con los tuyos o con lo que dice el documento?",
 };

@@ -3,10 +3,13 @@ import { call, Refused, unminded } from "../../sdk/bridge.ts";
 
 export const readBlock = (): Promise<BlockSaid> => call("block.get", {});
 
-export async function writeBlock(source: string): Promise<"written" | "changed" | "told"> {
+export type Written = { readonly saved: string } | "changed" | "told";
+
+/** Writes it over what the window last read of the document. */
+export async function writeBlock(source: string): Promise<Written> {
   try {
     await call("block.update", { source });
-    return "written";
+    return { saved: source };
   } catch (error) {
     if (error instanceof Refused && error.why === "changed") return "changed";
     if (error instanceof Refused && error.why === "failed") return "told";

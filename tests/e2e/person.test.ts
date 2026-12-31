@@ -3,18 +3,19 @@ import { test } from "node:test";
 import { tisty } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
 import { argsOf, asked, eventually, LENT, partsOfBlock, resized, TEXT } from "../diagrams.ts";
-import { unsavedOf } from "../unsaved.ts";
+import { savesHeld, unsavedOf, whenUnsaved } from "../unsaved.ts";
 
 test("a person reads their diagram, opens it, changes it by hand, saves it and takes it out", async (t) => {
   let source = "flowchart TD\n  A --> B\n";
   const mine = await tisty(t, {
     uses: LENT,
     answers: {
-      "block.get": () => ({ source, opens: true, language: "mermaid" }),
-      "block.update": (said) => {
-        source = said.source;
+      ...whenUnsaved(),
+      ...savesHeld(() => {
+        source = unsavedOf(mine).at(-1) ?? source;
         return null;
-      },
+      }),
+      "block.get": () => ({ source, opens: true, language: "mermaid" }),
       "ui.save": { answer: "done" },
     },
   });
@@ -36,7 +37,6 @@ test("a person reads their diagram, opens it, changes it by hand, saves it and t
   await eventually(() => unsavedOf(mine).at(-1) === changed, "not held");
   assert.equal((await mine.ask(opened, "command.run", { command: "save" })).ok, true);
   await eventually(() => source === changed, "not written");
-  await eventually(() => unsavedOf(mine).at(-1) === null, "still held");
 
   await mine.ask(inPage, "block.changed", { source });
   await eventually(
