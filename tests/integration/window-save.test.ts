@@ -13,6 +13,7 @@ import {
   SEQUENCE,
   said,
 } from "../diagrams.ts";
+import { unsavedOf, whenUnsaved } from "../unsaved.ts";
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
 const MAP = "mindmap\n  root((Viaje))\n    Ruta\n";
@@ -44,7 +45,7 @@ test("changed text is not saved yet, and is held until it matches again", async 
   await page.saveable(false);
   await page.says(null);
   await quiet();
-  assert.equal(asked(page.mine, "block.hold").length, 3);
+  assert.deepEqual(unsavedOf(page.mine), [null, MINE, null]);
 });
 
 test("a closing line break is no change, as Rust writes the text back", async (t) => {
@@ -54,7 +55,7 @@ test("a closing line break is no change, as Rust writes the text back", async (t
   await quiet();
 
   await page.saveable(false);
-  assert.equal(asked(page.mine, "block.hold").length, 1);
+  assert.deepEqual(unsavedOf(page.mine), [null]);
 });
 
 test("the kind held is named as the text goes from one to another", async (t) => {
@@ -309,7 +310,7 @@ test("a refused write for being busy says it could not be saved", async (t) => {
 });
 
 test("a window Tisty will not let hold its words still writes them", async (t) => {
-  const page = await diagramWindow(t, { answers: { "block.hold": refuses("denied") } });
+  const page = await diagramWindow(t, { answers: whenUnsaved(refuses("denied")) });
   await page.text.fill(MINE);
   await page.saveable(true);
 
@@ -319,10 +320,8 @@ test("a window Tisty will not let hold its words still writes them", async (t) =
   await page.alert.waitFor({ state: "detached" });
 });
 
-const lets = (refused: (source: string | null) => boolean) => ({
-  "block.hold": ({ source }: { source: string | null }) =>
-    refused(source) ? refuses("denied")() : null,
-});
+const lets = (refused: (words: string | null) => boolean) =>
+  whenUnsaved((words) => (refused(words) ? refuses("denied")() : null));
 
 test("words Tisty will not hold are said, and it is left to ask before closing, until it takes them", async (t) => {
   const page = await diagramWindow(t, { answers: lets((source) => source === MINE) });
@@ -342,9 +341,7 @@ test("words Tisty will not hold are said, and it is left to ask before closing, 
 test("a refusal that comes late, once newer words are held, says nothing", async (t) => {
   const first = held<null>();
   const page = await diagramWindow(t, {
-    answers: {
-      "block.hold": ({ source }) => (source === MINE ? first.answering() : null),
-    },
+    answers: whenUnsaved((words) => (words === MINE ? first.answering() : null)),
   });
   const next = `${MINE}  A->>B: bien\n`;
   await page.text.fill(MINE);
@@ -364,7 +361,7 @@ test("a refusal to hear there is nothing to hold says nothing", async (t) => {
   await quiet();
 
   assert.equal(await page.alert.count(), 0);
-  assert.deepEqual(argsOf(page.mine, "block.hold"), [{ source: null }]);
+  assert.deepEqual(unsavedOf(page.mine), [null]);
 });
 
 test("a name still being written is held before its field is left, and let go when it is left as it was", async (t) => {

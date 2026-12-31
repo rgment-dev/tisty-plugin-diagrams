@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { tisty } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
 import { argsOf, asked, eventually, LENT, partsOfBlock, resized, TEXT } from "../diagrams.ts";
+import { unsavedOf } from "../unsaved.ts";
 
 test("a person reads their diagram, opens it, changes it by hand, saves it and takes it out", async (t) => {
   let source = "flowchart TD\n  A --> B\n";
@@ -32,10 +33,10 @@ test("a person reads their diagram, opens it, changes it by hand, saves it and t
   await text.waitFor();
   const changed = "flowchart TD\n  A --> B\n  B --> C[Ship it]\n";
   await text.fill(changed);
-  await eventually(() => argsOf(mine, "block.hold").at(-1)?.source === changed, "not held");
+  await eventually(() => unsavedOf(mine).at(-1) === changed, "not held");
   assert.equal((await mine.ask(opened, "command.run", { command: "save" })).ok, true);
   await eventually(() => source === changed, "not written");
-  await eventually(() => argsOf(mine, "block.hold").at(-1)?.source === null, "still held");
+  await eventually(() => unsavedOf(mine).at(-1) === null, "still held");
 
   await mine.ask(inPage, "block.changed", { source });
   await eventually(

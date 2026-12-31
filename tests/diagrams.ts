@@ -3,6 +3,7 @@ import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
 import words from "../src/words/studio/en.json" with { type: "json" };
+import { unsavedOf } from "./unsaved.ts";
 
 export { eventually };
 export const SEQUENCE = "sequenceDiagram\n  A->>B: hola\n";
@@ -144,7 +145,7 @@ export async function diagramWindow(
   const text = frame.getByLabel(TEXT, { exact: true });
   await text.waitFor();
   const items = () => argsOf<{ items: Item[] }>(mine, "ui.setItems").at(-1)?.items ?? [];
-  const holds = () => argsOf<{ source: string | null }>(mine, "block.hold").at(-1)?.source;
+  const holds = () => unsavedOf(mine).at(-1);
   const nothingToSave = () => items().find((one) => one.id === "save")?.disabled;
   await eventually(() => items().length > 0 && holds() !== undefined, "the window told nothing");
   return {

@@ -89,6 +89,13 @@ describe("what the manifest bundles", () => {
 });
 
 describe("what it takes from Tisty", () => {
+  test("is no permission besides these", () => {
+    assert.deepEqual(
+      manifest.permissions.map((one: { id: string }) => one.id),
+      ["ui.blocks", "ui.bars", "blocks.write", "ui.copy", "ui.save", "libraries.bundled"],
+    );
+  });
+
   test("is the one Mermaid Tisty lends, at the address the drawing asks for", () => {
     assert.deepEqual(manifest.uses, ["mermaid@13"]);
     assert.ok(read("src", "api", "mermaid.ts").includes(`@uses/${manifest.uses[0]}/library.js`));
