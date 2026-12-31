@@ -4,7 +4,7 @@ import { importsIn } from "./deps.mjs";
 import { filesIn } from "./reading.mjs";
 
 // What of sdk/ knows nothing of Tisty.
-const FOR_UI = ["sdk/draw.ts", "sdk/keys.ts"];
+const FOR_UI = ["sdk/draw.ts", "sdk/drag.ts", "sdk/keys.ts"];
 // Who may take from whom. A page joins them all, and nobody takes from a page.
 const TAKES = {
   handlers: ["handlers", "api", "core", "words", "sdk"],

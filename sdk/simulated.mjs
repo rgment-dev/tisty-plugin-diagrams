@@ -28,19 +28,29 @@ export function treeFits(rows) {
 const TASK = { id: "01K00000000000000000000000" };
 // What Tisty gives of a setting whose manifest says no default.
 const UNSET = { toggle: () => false, choice: (one) => one.options[0].id, text: () => "", number: (one) => one.min, folder: () => null, list: () => null, secret: () => false };
-const WRITTEN = { ...TASK, print: "0".repeat(64) };
-const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false } };
+const WRITTEN = { ...TASK, print: "0".repeat(64), entry: null };
+const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false }, content: null, next: null, veiled: 0 };
 // Nobody has saved a secret here, and one asked for by another name, or for another host, is never sent.
 const unsent = ({ url, secret }, settings) => {
   const one = settings.find(({ id, kind }) => kind === "secret" && id === secret.setting);
   const isFor = one !== undefined && URL.canParse(url) && new URL(url).hostname === one.host;
   return isFor ? refuses("unfit", { cause: "unset" })() : refuses("invalid", { field: "secret" })();
 };
+const NONE = { items: [], next: null };
+const SETTLED = { answer: "done", things: [], print: null, review: null };
+const TASK_OF = { task: TASK.id };
+// The one line of a script the person approved, or one for each way of calling it.
+const lineOf = (line) => ({ line, program: "tisty", args: ["script", "simulated"], written: { sh: "tisty script simulated", powershell: "tisty script simulated", cmd: "tisty script simulated" } });
+const keptAs = ({ name, lines }) => ({ script: name, lines: lines ? lines.map((one) => lineOf(one.line)) : [lineOf(null)] });
+// Something nobody has used yet.
+const quietOf = (of) => ({ of, activity: { about: [], days: [], ends: [], latest: [], notes: [], now: [], parts: [], places: [], score: null, since: null, slowest: [], unseen: [], versions: [], who: [] } });
+const changed = (of) => ({ ...SETTLED, things: [of] });
+const drafted = (asked) => ({ draft: "simulated", to: { kind: "simulated" }, text: "", whenClosed: "save", whole: false, ...asked, print: WRITTEN.print, at: "2026-01-01T09:00:00Z", state: "same" });
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
   "agents.listSessions": { items: [], next: null, lead: null },
-  "docs.list": { items: [], next: null },
+  "docs.list": { items: [], next: null, apart: [] },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { items: [], more: false },
   "docs.search": { items: [], more: false },
@@ -61,22 +71,22 @@ export const ANSWERS = {
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },
-  "permissions.check": { lacks: null },
+  "permissions.check": { lacks: null, assistants: null },
   "docs.update": WRITTEN,
-  "docs.append": WRITTEN,
-  "docs.addEntry": WRITTEN,
-  "docs.create": WRITTEN,
+  "docs.append": { ...WRITTEN, answer: "done", review: null },
+  "docs.addEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
+  "docs.create": { ...WRITTEN, answer: "done", review: null },
   "docs.unflag": WRITTEN,
-  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
-  "docs.updateEntry": WRITTEN,
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null, entry: null, print: WRITTEN.print },
+  "docs.updateEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
   "docs.deleteEntry": { answer: "done", print: "0".repeat(64) },
-  "permissions.ask": { lacks: null },
+  "permissions.ask": { lacks: null, assistants: null },
   "linked.list": { items: [], more: false },
   "linked.check": { items: [], next: null },
   "linked.ask": { answer: "done", approved: [] },
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
-  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
+  "processes.run": { answer: "declined", code: null, error: null, output: null, timedOut: false, tookMs: null, veiled: 0 },
   "agents.check": { doorOpen: true, folder: null, held: 0, consented: false, allOn: false, agents: [], hookAgents: [], home: null, own: null },
   "agents.list": { items: [], next: null },
   "agents.listDrafts": { items: [], next: null },
@@ -109,6 +119,7 @@ export const ANSWERS = {
     needs: null,
   },
   "agents.setHookEntry": { answer: "done" },
+  "agents.setMeterMark": { answer: "done" },
   "agents.openImport": { answer: "declined", brought: 0 },
   "agents.runSync": { answer: "done" },
   "agents.setSync": { answer: "done" },
@@ -133,19 +144,69 @@ export const ANSWERS = {
   "card.openMenu": null,
   "card.copyPath": null,
   "card.setEditing": null,
+  "activity.get": (asked) => ({ items: (asked?.of ?? [TASK_OF]).map(quietOf) }),
+  "clock.set": { answer: "done" },
+  "clock.list": NONE,
+  "device.record": { ...SETTLED, answer: "declined" },
+  "docs.createFolder": changed({ folder: TASK.id }),
+  "docs.move": changed({ doc: "simulated.md" }),
+  "docs.setFields": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "docs.removeEntries": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "drafts.hold": drafted,
+  "drafts.get": NONE,
+  "drafts.save": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  "drafts.drop": SETTLED,
+  "files.list": NONE,
+  "files.add": { answer: "done", things: [{ attached: "files/simulated.txt" }], cite: "[simulated.txt](files/simulated.txt)" },
+  "files.setAside": { answer: "done", aside: "simulated", review: null },
+  "files.putBack": SETTLED,
+  "files.listAside": NONE,
+  "history.keep": changed({ doc: "simulated.md", version: "v1" }),
+  "history.list": NONE,
+  "history.compare": { items: [], next: null, cut: false, endings: false, veiled: 0 },
+  "history.restore": { ...changed({ doc: "simulated.md" }), print: WRITTEN.print },
+  // Named in a try too, it would say that something was kept.
+  "mirror.set": (asked) => ({ answer: "done", mirrors: asked?.try ? [] : (asked?.mirrors ?? []).map((one, at) => one.mirror ?? `simulated-${at + 1}`), changes: [], more: false }),
+  "mirror.list": NONE,
+  "mirror.run": { answer: "done", changes: [], more: false },
+  "mirror.pause": SETTLED,
+  "mirror.drop": SETTLED,
+  "network.askSite": (asked) => ({ answer: "done", address: asked?.address ?? "https://example.com", local: false }),
+  "network.signIn": { answer: "done", account: "simulated" },
+  "places.ask": { answer: "declined", items: [] },
+  "places.list": NONE,
+  "processes.keep": (asked) => ({ answer: "done", items: (asked?.scripts ?? []).map(keptAs) }),
+  "processes.list": NONE,
+  "processes.drop": SETTLED,
+  "reviews.propose": { ...SETTLED, answer: "waiting", review: "simulated" },
+  "reviews.list": NONE,
+  "reviews.open": { answer: "done", things: [] },
+  "reviews.outcome": { answer: "waiting", things: [] },
+  "reviews.drop": SETTLED,
+  "store.getAll": NONE,
+  "tasks.update": changed(TASK_OF),
+  "tasks.close": changed(TASK_OF),
+  "texts.draw": { html: "" },
+  "texts.openLink": { answer: "done" },
 };
 
 /// What a plugin keeps under store.own, for as long as the test lasts.
 export function kept() {
   const store = new Map();
+  // One name may be kept under several things.
+  const at = ({ key, of = null }) => JSON.stringify([key, of]);
+  const cards = (is) => [...store.values()].filter(is).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const under = ({ of = null, synced }) => (one) => at({ of }) === at({ of: one.of }) && (synced ?? one.synced) === one.synced;
   return {
-    "store.get": ({ key }) => ({ value: store.get(key) ?? null }),
-    "store.set": ({ key, value }) => void store.set(key, structuredClone(value)),
-    "store.delete": ({ key }) => ({ deleted: store.delete(key) }),
-    "store.list": () => ({ items: [...store.keys()].sort(), next: null }),
+    "store.get": (asked) => ({ value: store.get(at(asked))?.value ?? null }),
+    "store.set": ({ key, value, of = null, sync }) =>
+      void store.set(at({ key, of }), { key, of, value: structuredClone(value), synced: sync ?? store.get(at({ key, of }))?.synced ?? false }),
+    "store.delete": (asked) => ({ deleted: store.delete(at(asked)) }),
+    "store.list": (asked) => ({ items: cards(under(asked)).map((one) => one.key), next: null }),
+    "store.getAll": ({ key }) => ({ items: cards((one) => (key ?? one.key) === one.key), next: null }),
   };
 }
-export const BY_NAME = ["tasks.get", "docs.get", "docs.listEntries", "docs.draw", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
+export const BY_NAME = ["tasks.get", "docs.get", "docs.listEntries", "docs.draw", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook", "files.read", "history.get"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
@@ -177,6 +238,7 @@ export const PAGES = {
   "agents.setHeader": ASKING,
   "agents.setHook": ASKING,
   "agents.setHookEntry": ASKING,
+  "agents.setMeterMark": ASKING,
   "agents.runHook": ASKING,
   "agents.openImport": BEHIND,
   "agents.runSync": ASKING,
@@ -411,6 +473,10 @@ async function served(built, told, uses) {
   return { origin, own, close };
 }
 
+// A reminder rings as a notice, so it asks for that one too. Nothing here knows which the task had: any is taken for new.
+const ringing = ({ reminders }) => (Array.isArray(reminders) && reminders.length > 0 ? ["notices.show"] : []);
+const RINGS = { "tasks.create": ringing, "tasks.update": ringing };
+
 export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
   if (!Object.hasOwn(told.methods, method) || !hasCall(method, page)) return no("unknown");
@@ -419,7 +485,9 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   const opens = told.methods[method];
   const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
   const asks = (id) => told.permissions.some((one) => one.id === id);
-  const lacked = shut ? (opens.find(asks) ?? opens[0]) : told.also?.[method]?.find((one) => !granted.has(one));
+  const lacked = shut
+    ? (opens.find(asks) ?? opens[0])
+    : (told.also?.[method] ?? RINGS[method]?.(args) ?? []).find((one) => !granted.has(one));
   if (lacked !== undefined) {
     const ask = asks(lacked) ? "settings" : "never";
     return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };
@@ -428,7 +496,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (over) return { ok: false, ...over };
   if (method === "block.update" && answers["block.get"]?.asks) return { ...no("unfit"), data: COMES_WITH.unfit };
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
-  const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
+  const answer = Object.hasOwn(answers, method) ? answers[method] : method.startsWith("live.") ? null : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
   try {
     const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "", settings: added(told.contributes, "settings") }) : answer;
@@ -438,6 +506,18 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return error instanceof Refused ? { ...no(error.message), data: error.data } : no("failed");
   }
 };
+
+/// The first answer of what live.watch names. It is asked for as any call, so what opens that one is asked for too.
+export async function watched(answered, entry, { method, args = {} }, page) {
+  const call = { method, args, refused: null };
+  if (typeof method !== "string" || !RULES.watched.includes(method)) return { call: null, said: { ok: false, error: "unfit" } };
+  const said = await answered(entry, method, args, () => {}, page);
+  // Every page comes at once, so none is asked for apart.
+  if (said.error !== "denied" && args?.after != null) return { call: null, said: { ok: false, error: "invalid", data: { field: "after" } } };
+  if (said.ok) return { call, said };
+  if (said.error === "unknown") return { call: null, said: { ok: false, error: "unfit" } };
+  return { call: { ...call, refused: said.error }, said };
+}
 
 const saidOf = (error) => `What Tisty says of ${error}, in the language of the person.`;
 
@@ -465,13 +545,29 @@ export async function simulated({ built, told, without = [], answers = {}, langu
   }
 
   const answered = answering({ told, granted, answers, broken });
+  let watches = 0;
+  const watching = [];
 
   const taken = async (page, entry, kind, { id, method, args }) => {
     const call = { method, args: null, refused: null };
     calls.push(call);
-    const said = await answered(entry, method, args, (read) => (call.args = read), kind);
+    let said = await answered(entry, method, args, (read) => (call.args = read), kind);
+    let first = null;
+    if (method === "live.watch" && said.ok) {
+      const { call: looked, said: now } = await watched(answered, entry, args, kind);
+      if (looked) calls.push(looked);
+      if (now.ok) first = { watch: `w-${++watches}`, kind: "whole", value: now.value };
+      said = now.ok ? { ok: true, value: { watch: first.watch } } : now;
+    }
+    if (method === "live.drop" && said.ok) {
+      const at = watching.findIndex((one) => one.watch === args.watch);
+      if (at >= 0) watching.splice(at, 1);
+    }
     if (!said.ok) call.refused = said.error;
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
+    if (!first) return;
+    await page.evaluate((what) => void window.tisty.ask("live.changed", what), first);
+    watching.push({ page, watch: first.watch, method: args.method, args: args.args ?? {} });
   };
 
   const hearing = async (page, entry, kind) => {
@@ -487,6 +583,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
+    await page.addInitScript(landsNowhere);
     if (measured) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     const said = new Set();
     page.on("console", (one) => one.type() === "error" && said.add(one.text()));
@@ -527,7 +624,22 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     }
     if (broken.length > 0) throw broken[0];
   };
-  return { open, close, calls, scripts };
+  return { open, close, calls, scripts, watching };
+}
+
+// On Windows the window of Tisty takes what is let go of over it, to receive files, so what a page drags never lands on it.
+function landsNowhere() {
+  for (const name of ["dragenter", "dragover", "dragleave", "drop"]) {
+    addEventListener(
+      name,
+      (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+      },
+      true,
+    );
+  }
 }
 
 /// Looks again until it is so: what a page asks of Tisty, or draws, comes a moment after what set it off.
@@ -592,6 +704,13 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
       return one.frame;
     },
     ask: (view, method, args = null) => reply(views.get(view), method, args),
+    change: async (view, method, value, { kind = "whole", args = {} } = {}) => {
+      const one = views.get(view);
+      const isIt = (of) => of.page === one.page && of.method === method && Object.entries(args).every(([key, is]) => JSON.stringify(of.args[key]) === JSON.stringify(is));
+      // Only once it has the first answer, or that one would come after and undo this.
+      await eventually(() => mine.watching.some(isIt), `the page watches ${method}`);
+      await reply(one, "live.changed", { watch: mine.watching.findLast(isIt).watch, kind, value });
+    },
     command: async (command, on = {}) => {
       return (await reply(await main(), "command.run", { ...on, command })).ok;
     },

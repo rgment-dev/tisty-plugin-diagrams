@@ -36,14 +36,17 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `bars` | The menu of a document, a task, a folder, a list or your own entry in the sidebar, as `where` says | One of your `commands` runs, with the `doc`, `task`, `folder`, `list` or `view` | `ui.bars`, `ui.commands`, and `docs.read` or `tasks.read` to see what it is on |
 | `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
 | `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; only a window of its own may write it | `ui.blocks`, and `blocks.write` to write |
-| `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
+| `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/`. With no `language`, that file is a whole document, under the title the person writes | `ui.blocks`; for a whole document, `ui.commands` |
 | `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
-| `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
+| `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others` and `docs.read`, and `docs.write` to write. Without it, the person chooses your plugin first |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
-| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar, once the person chooses your plugin to show it | `hello` and `card.changed`; `tree.show` draws the rows, and with `page` in `trees` the page of the folder is told with `folder.changed` | `ui.cards` and `docs.read`; `ui.trees` |
+| `cards`, `trees` | Over the documents of the AGENTS folder or of one the person gives you, and in its rows of the sidebar, once the person chooses your plugin to show it. With `"root": "type"` and its `kind`, a card goes over the documents of that type: of yours by itself, of another's once the person chooses it | `hello` and `card.changed`; `tree.show` draws the rows, and with `page` in `trees` the page of the folder is told with `folder.changed` | `ui.cards` and `docs.read`; `ui.trees` |
 
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
-The icons are in `rules.json`, under `manifest`.
+The icons are in `rules.json`, under `manifest`. From the API 1.1 on, an icon can
+also be a drawing of your own: `path:` and the `d` of one SVG path, on a square
+of 24 and up to 1024 characters, as in `path:M3 3h18v18`. Tisty draws its line as
+wide as that of any other icon and in the same colour, with no fill.
 
 - **Which task or document is open is told only as a view opens or a command
   runs**, and only when your plugin may read it: a view gets it in `near`, and a
@@ -162,7 +165,7 @@ changes with none of them open: without it, only an open view hears.
 | :-- | :-- | :-- |
 | the pages | Join the rest, and hold no work of their own | all of them, and `sdk/` |
 | `handlers/` | One file for each thing Tisty asks | `api/`, `core/`, `words/`, `sdk/` |
-| `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts`, `sdk/keys.ts` |
+| `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts`, `sdk/drag.ts`, `sdk/keys.ts` |
 | `api/` | The calls to Tisty, by name, and what one needs over time, as a pause or a second try. What the person wrote waits in `unsaved.ts` until Tisty takes it | `core/`, `sdk/` |
 | `core/` | Your rules: a value in, a value out, and nothing of the screen | a library that computes |
 | `words/` | What your pages say, a file for each language | nothing |
@@ -308,6 +311,20 @@ changed is touched. `sdk/draw.ts` has all it takes:
 A shortcut asks `sdk/keys.ts`: `modKey(event)` is Command on a Mac and Ctrl
 elsewhere, `letterOf(event)` is its letter on any keyboard, and `onMac()` tells
 which one to write.
+
+Never use the drag of the browser: in Tisty for Windows, `ondrop` never comes.
+`dragging`, of `sdk/drag.ts`, moves things from one place to another, with the
+pointer and with the keys:
+
+```ts
+const cards = dragging<Task, string>((task, list) => actions.move(task, list), words.wouldLandOn);
+cards.take(row, () => task); // what the person can take
+cards.land(column, list.id); // where it can be left
+```
+
+With the focus in what can be taken, Alt and an arrow take it, the arrows go from
+place to place, Enter leaves it there and Escape lets go of it where it was. What
+is taken wears `data-taken`, and the place where it would land `data-over`.
 
 When `place` takes out what holds the focus, Windows tells `blur` and macOS does
 not. If you save on `blur`, do nothing while `isPlacing()` is true: the person did
@@ -522,6 +539,7 @@ These go in your package:
 - `words.css`: how what `docs.draw` gives looks, inside an element of class
   `tisty-words`.
 - `draw.ts`: how it draws again without losing the focus.
+- `drag.ts`: how things are moved from one place to another.
 - `keys.ts`: which key was pressed, on a Mac and on any keyboard.
 
 These only help you write it:
