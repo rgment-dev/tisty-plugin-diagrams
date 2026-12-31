@@ -37,6 +37,19 @@ test("what the document says takes the place of what was left, which is let go",
   assert.deepEqual(page.writes(), []);
 });
 
+test("what was left and the person undid is not held again when they keep theirs", async (t) => {
+  const page = await diagramWindow(t, { left: MINE });
+  await page.text.fill(SEQUENCE);
+  await page.says(null);
+
+  await page.button(en.keepMine).click();
+
+  await page.alert.waitFor({ state: "detached" });
+  await quiet();
+  assert.equal(page.holds(), null);
+  assert.deepEqual(page.writes(), [{ source: SEQUENCE }]);
+});
+
 test("what was left goes on under its own name, so nothing of it stays behind", async (t) => {
   const page = await diagramWindow(t, { left: MINE });
   await page.says(MINE);

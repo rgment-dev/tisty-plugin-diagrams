@@ -162,4 +162,5 @@ for (const why of ["denied", "failed"] as const)
 
     await page.alert.waitFor();
     assert.equal(await page.alert.textContent(), en.notHeld);
+    await page.says("");
   });

@@ -3,12 +3,14 @@ import { draftFor } from "../../sdk/draft.ts";
 
 const words = draftFor({ block: "open" }, { whenClosed: "ask" });
 let latest = "";
+let isTold = false;
 
 /** What the person left here without saving, or null. With no way to know, the window opens all the same. */
 export const leftUnsaved = (): Promise<string | null> => words.left().catch(() => null);
 
 /** Tells what is not written yet, or null: Tisty asks before the window closes over it, and keeps it if it is cut. */
 export async function holdUnsaved(source: string | null): Promise<void> {
+  isTold = source !== null;
   if (source !== null) latest = source;
   await (source === null ? words.drop() : words.hold(source));
 }
@@ -36,5 +38,6 @@ export async function saveUnsaved(): Promise<{ readonly saved: string } | "denie
   } catch {
     // Whoever saves goes on another way, which says why if it is refused too.
   }
-  return (await mayNotWrite()) ? "denied" : null;
+  // Asked with nothing to save, it would hold again what the person undid.
+  return isTold && (await mayNotWrite()) ? "denied" : null;
 }
