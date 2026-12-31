@@ -26,4 +26,6 @@ export const en = {
   notRead: "This diagram could not be read.",
   retry: "Try again",
   moved: "This diagram changed in its document since you opened it.",
+  onlyShown:
+    "Diagrams may not write in your documents, so here you can only look at this one. Give it that permission to work on it.",
 };

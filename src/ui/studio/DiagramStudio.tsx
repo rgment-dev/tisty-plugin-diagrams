@@ -7,11 +7,12 @@ import { dictionaryOf, sayIn } from "./words";
 
 export interface StudioProps {
   readonly text: string;
-  readonly onText: (text: string) => void;
+  /** Null where the diagram is only looked at. */
+  readonly onText: ((text: string) => void) | null;
   readonly dark: boolean;
   readonly locale: string;
   readonly draw: Draw;
-  readonly copy: (text: string) => Promise<void>;
+  readonly copy: ((text: string) => Promise<void>) | null;
   /** Told whether a field holds words the text does not have yet. One function for its life. */
   readonly onTyping?: (typing: boolean) => void;
   readonly looks: Looks;
@@ -21,7 +22,8 @@ const unheard = () => {};
 
 function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onText" | "dark">>) {
   const t = useSay();
-  const editor = useEditor(text, onText, dark);
+  const byHand = useEditor(text, onText ?? unheard, dark);
+  const editor = onText && byHand;
   return (
     <div className="flex min-h-0 flex-1">
       {editor?.board ?? <Canvas source={text} dark={dark} />}
@@ -34,16 +36,19 @@ function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onTe
           <label htmlFor="diagram-text" className="text-[12px] font-semibold text-soft">
             {t("diagramText")}
           </label>
-          <span className="ml-auto text-[11px] text-accent">{t("diagramLive")}</span>
+          {onText && <span className="ml-auto text-[11px] text-accent">{t("diagramLive")}</span>}
         </div>
         <textarea
           id="diagram-text"
           spellCheck={false}
           value={text}
-          onChange={(e) => onText(e.target.value)}
+          readOnly={onText === null}
+          onChange={(e) => onText?.(e.target.value)}
           className="scroller min-h-0 flex-1 resize-none rounded-md border border-line bg-desk p-3 font-mono text-[12.5px] leading-relaxed text-ink outline-none focus:border-accent"
         />
-        <small className="text-[12px] leading-snug text-faint">{t("diagramKeptAsWritten")}</small>
+        {onText && (
+          <small className="text-[12px] leading-snug text-faint">{t("diagramKeptAsWritten")}</small>
+        )}
       </aside>
     </div>
   );

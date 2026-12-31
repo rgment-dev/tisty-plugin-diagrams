@@ -5,10 +5,13 @@ import { menu } from "./menu.ts";
 import { svgFor } from "./studio/read";
 import type { Why } from "./why.ts";
 
+/** Each is null where the person does not let it. */
 export interface Images {
-  save(kind: ImageKind, svg: string): Promise<boolean>;
-  copy(svg: string): Promise<void>;
+  readonly save: ((kind: ImageKind, svg: string) => Promise<boolean>) | null;
+  readonly copy: ((svg: string) => Promise<void>) | null;
 }
+
+export const leaves = ({ save, copy }: Images): boolean => save !== null || copy !== null;
 
 interface Exported {
   readonly source: string;
@@ -59,26 +62,32 @@ export function exportMenu(
     if (svg === null) return failed(words.notDrawn);
     await take(svg).catch((error: unknown) => failed(why(error, reasons) ?? words.notExported));
   };
-  const save = (way: WayName) => {
+  const save = (way: WayName, write: NonNullable<Images["save"]>) => {
     const { kind, dark: inDark, ground } = WAYS[way];
     const saving = async (svg: string) => {
-      if (await images.save(kind, svg)) done(words.exported);
+      if (await write(kind, svg)) done(words.exported);
     };
     const invalid = kind === "svg" ? notTaken : notPainted;
     void taking(drawn(inDark, ground), saving, { invalid, "too-big": tooBig, failed: notWritten });
   };
   // A copy is pasted wherever, so it keeps the ground of the theme it was copied in.
-  const copy = () => {
+  const copy = (put: NonNullable<Images["copy"]>) => {
     const copying = async (svg: string) => {
-      await images.copy(svg);
+      await put(svg);
       done(words.copiedImage);
     };
     void taking(drawn(dark, true), copying, { invalid: notPainted, "too-big": tooBig });
   };
-  const ways = (Object.keys(WAYS) as WayName[]).map((way) => ({
-    label: words[way],
-    pick: () => save(way),
-  }));
-  const choices = [...ways, { label: words.copyImage, apart: true, pick: copy }];
+  const { save: writes, copy: puts } = images;
+  const ways = writes
+    ? (Object.keys(WAYS) as WayName[]).map((way) => ({
+        label: words[way],
+        pick: () => save(way, writes),
+      }))
+    : [];
+  const copies = puts
+    ? [{ label: words.copyImage, apart: ways.length > 0, pick: () => copy(puts) }]
+    : [];
+  const choices = [...ways, ...copies];
   return menu(under, words.export, choices, closed);
 }

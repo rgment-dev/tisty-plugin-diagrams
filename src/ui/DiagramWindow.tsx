@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { CommandDone } from "tisty-api";
 import type { Words } from "../words/index.ts";
 import type { Draw } from "./drawing.ts";
-import { exportMenu, type Images } from "./export-menu.ts";
+import { exportMenu, type Images, leaves } from "./export-menu.ts";
 import { button } from "./looks.ts";
 import { letterOf, modKey } from "./studio/macKeys";
 import { type DiagramKind, kindOf } from "./studio/read";
@@ -20,9 +20,10 @@ export interface Hands {
   readonly images: Images;
   readonly draw: Draw;
   readonly why: Why;
-  copyText(text: string): Promise<void>;
+  /** Null where the person does not let it copy. */
+  readonly copyText: ((text: string) => Promise<void>) | null;
   /** Tells what the header shows, until what it gives back is called. */
-  tellHeader(header: { kind: DiagramKind; canSave: boolean }): () => void;
+  tellHeader(header: { kind: DiagramKind; canSave: boolean; canExport: boolean }): () => void;
   /** Hears the buttons of the header, whose menu opens at `left`. */
   onButtons(buttons: { save(): void; export(left: number): Promise<CommandDone> }): void;
 }
@@ -32,6 +33,8 @@ interface Props {
   readonly dark: boolean;
   /** Where Tisty shows each change to the person and writes it itself, as in an assistant's file. */
   readonly asks: boolean;
+  /** Whether it may write in the document: without it, the diagram is only looked at. */
+  readonly writes: boolean;
   readonly language: string;
   readonly words: Words;
   readonly hands: Hands;
@@ -76,7 +79,7 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
   );
 }
 
-export function DiagramWindow({ source, dark, asks, language, words, hands }: Props) {
+export function DiagramWindow({ source, dark, asks, writes, language, words, hands }: Props) {
   // What they wrote may be lost, so that goes before the reason.
   const whyNotSaved = (error: unknown) => {
     const reasons = { invalid: words.tooLong, "too-big": words.tooLong };
@@ -92,9 +95,14 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
   ];
 
   const kind = kindOf(text);
-  useEffect(() => hands.tellHeader({ kind, canSave }), [hands, kind, canSave]);
+  const canExport = leaves(hands.images);
+  useEffect(
+    () => hands.tellHeader({ kind, canSave, canExport }),
+    [hands, kind, canSave, canExport],
+  );
 
   const exportFrom = (left: number): Promise<CommandDone> => {
+    if (!canExport) return Promise.resolve({ back: true });
     setNotTaken(null);
     const { draw, images, why } = hands;
     const exported = { source: text, dark, draw, images, why };
@@ -111,7 +119,7 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
   const copyText = async (copied: string) => {
     setNotTaken(null);
     try {
-      await hands.copyText(copied);
+      await hands.copyText?.(copied);
     } catch (error) {
       setNotTaken({ text, said: hands.why(error) ?? words.notExported });
       throw error;
@@ -145,6 +153,9 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
 
   return (
     <main className="flex h-full flex-col bg-desk">
+      {!writes && (
+        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-soft">{words.onlyShown}</p>
+      )}
       {troubles.map(
         (trouble) =>
           trouble && (
@@ -168,11 +179,11 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
       )}
       <DiagramStudio
         text={text}
-        onText={saving.setText}
+        onText={writes ? saving.setText : null}
         dark={dark}
         locale={language}
         draw={hands.draw}
-        copy={copy}
+        copy={hands.copyText && copy}
         onTyping={saving.setTyping}
         looks={LOOKS}
       />

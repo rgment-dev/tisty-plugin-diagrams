@@ -201,6 +201,7 @@ test("the header names each kind the manifest declares and whether Save has some
     { kind: "bar", id: "kind-flowchart", active: true },
     { kind: "bar", id: "kind-classdiagram", active: false },
     { kind: "bar", id: "kind-other", active: false },
+    { kind: "bar", id: "export", disabled: false },
     { kind: "bar", id: "save", disabled: true },
   ]);
 });

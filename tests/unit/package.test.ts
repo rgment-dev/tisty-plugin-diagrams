@@ -96,6 +96,15 @@ describe("what it takes from Tisty", () => {
     );
   });
 
+  test("is needed only to draw, to have its window and to build it: the person may take the rest", () => {
+    assert.deepEqual(
+      manifest.permissions.flatMap((one: { id: string; required: boolean }) =>
+        one.required ? [one.id] : [],
+      ),
+      ["ui.blocks", "ui.bars", "libraries.bundled"],
+    );
+  });
+
   test("is the one Mermaid Tisty lends, at the address the drawing asks for", () => {
     assert.deepEqual(manifest.uses, ["mermaid@13"]);
     assert.ok(read("src", "api", "mermaid.ts").includes(`@uses/${manifest.uses[0]}/library.js`));

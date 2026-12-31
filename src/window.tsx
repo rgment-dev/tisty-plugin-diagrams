@@ -4,25 +4,28 @@ import type { BlockSaid } from "tisty-api";
 import { hello, onAsked, onCommands, saidOf } from "../sdk/bridge.ts";
 import { holdBlock, proposeBlock, readBlock, writeBlock } from "./api/block.ts";
 import { tellHeader } from "./api/header.ts";
-import { copyImage, copyText, saveImage } from "./api/images.ts";
+import { copyText, imagesAllowed } from "./api/images.ts";
 import { drawWithMermaid } from "./api/mermaid.ts";
 import { DiagramWindow, type Hands } from "./ui/DiagramWindow.tsx";
 import { drawer } from "./ui/drawing.ts";
 import { NotRead } from "./ui/NotRead.tsx";
 import { wordsIn } from "./words/index.ts";
 
+const { permissions } = await hello;
+const writes = permissions.includes("blocks.write");
+
 const hands: Hands = {
   block: {
     write: writeBlock,
     propose: proposeBlock,
     read: async () => (await readBlock()).source,
-    hold: holdBlock,
+    hold: writes ? holdBlock : async () => {},
     onDecided: (hear) => onAsked("block.decided", hear),
   },
-  images: { save: saveImage, copy: copyImage },
+  images: imagesAllowed(permissions),
   draw: drawer(drawWithMermaid),
   why: saidOf,
-  copyText,
+  copyText: permissions.includes("ui.copy") ? copyText : null,
   tellHeader,
   onButtons: (buttons) =>
     onCommands({
@@ -45,6 +48,7 @@ function draw() {
           source={block.source}
           dark={dataset.theme === "dark"}
           asks={block.asks === true}
+          writes={writes}
           language={lang}
           words={words}
           hands={hands}
@@ -67,5 +71,4 @@ async function open() {
 }
 
 onAsked("look.changed", draw);
-await hello;
 await open();

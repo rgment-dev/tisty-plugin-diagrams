@@ -185,7 +185,7 @@ test("nothing is said when the person leaves the dialog without saving", async (
 });
 
 test("a refused file is said not to have worked, for a little while only", async (t) => {
-  const page = await open(t, { without: ["ui.save"] });
+  const page = await open(t, { answers: { "ui.save": refuses("denied") } });
 
   await page.rows.nth(5).click();
   await eventually(async () => (await page.said.textContent()) === said("denied"), "not said");
@@ -225,7 +225,7 @@ test("a copy keeps the ground of the theme it was made in, and is said", async (
 });
 
 test("a refused copy is said not to have worked", async (t) => {
-  const page = await open(t, { without: ["ui.copy"] });
+  const page = await open(t, { answers: { "ui.copy": refuses("denied") } });
 
   await page.rows.nth(6).click();
 

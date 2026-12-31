@@ -6,7 +6,8 @@ import { dictionaryOf, type Say, sayIn } from "./words";
 export interface Hands {
   readonly say: Say;
   readonly draw: Draw;
-  readonly copy: (text: string) => Promise<void>;
+  /** Null where nothing may be copied. */
+  readonly copy: ((text: string) => Promise<void>) | null;
   /** Told whether a field holds words the diagram does not have yet. */
   readonly onTyping: (typing: boolean) => void;
   readonly looks: Looks;
@@ -19,7 +20,7 @@ export interface Looks {
 const Handed = createContext<Hands>({
   say: sayIn(dictionaryOf("en")),
   draw: () => Promise.resolve(null),
-  copy: () => Promise.resolve(),
+  copy: null,
   onTyping: () => {},
   looks: { button: "" },
 });

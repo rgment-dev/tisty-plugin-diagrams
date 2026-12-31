@@ -118,7 +118,10 @@ test("an export refused after a write is said beside it", async (t) => {
 });
 
 test("a refused copy of the SQL is said in the window, until the text changes", async (t) => {
-  const page = await diagramWindow(t, { source: ER, without: ["ui.copy"] });
+  const page = await diagramWindow(t, {
+    source: ER,
+    answers: { "ui.copy": refuses("denied") },
+  });
 
   await page.frame.getByRole("button", { name: "Copy as SQL" }).click();
 
