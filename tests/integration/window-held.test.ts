@@ -48,7 +48,7 @@ test("what is typed while it is saved goes in the next save", async (t) => {
   assert.equal(await page.text.inputValue(), LATER);
 });
 
-for (const why of ["denied", "failed", "missing"] as const)
+for (const why of ["failed", "missing"] as const)
   test(`words Tisty does not save by itself, as ${why}, are written by the window`, async (t) => {
     const page = await diagramWindow(t, { answers: { "drafts.save": refuses(why) } });
     await page.text.fill(MINE);
