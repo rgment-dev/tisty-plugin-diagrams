@@ -10,6 +10,9 @@ each thing they would notice.
 - You can take from it the permission to write, to copy or to save images, and lose only
   that. Without the one to write, Tisty shows you each change before it goes in the
   document, and what you have not saved is kept all the same.
+- You can also take from it its buttons in the header of the window. The window then has a
+  Save of its own, Ctrl+S or ⌘S still saves, you export from the document, and it says
+  where to allow them again.
 - It needs Tisty 1.62 or later.
 
 ## 0.1.9

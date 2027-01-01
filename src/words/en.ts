@@ -21,6 +21,9 @@ export const en = {
   notWritten: "The file could not be written there. Export it again in another folder.",
   tooBig: "This drawing is too big for one image. Split it into two diagrams and export each.",
   notDrawn: "This text draws no diagram. Check it and export again.",
+  noButtons:
+    "You have not let Diagrams put its buttons in the header. Save here or with {{key}}, or allow it in Settings › Plugins.",
+  save: "Save",
   takeTheirs: "Use the document's",
   keepMine: "Save mine over it",
   notRead: "This diagram could not be read.",

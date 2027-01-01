@@ -33,7 +33,7 @@ const hands: Hands = {
   draw: drawer(drawWithMermaid),
   why: saidOf,
   copyText: permissions.includes("ui.copy") ? copyText : null,
-  tellHeader,
+  tellHeader: permissions.includes("ui.bars") ? tellHeader : null,
   onButtons: (buttons) =>
     onCommands({
       save: async () => buttons.save(),

@@ -25,6 +25,9 @@ export const fr: Words = {
   tooBig:
     "Ce dessin est trop grand pour une seule image. Divise-le en deux diagrammes et exporte chacun.",
   notDrawn: "Ce texte ne dessine aucun diagramme. Vérifie-le et exporte à nouveau.",
+  noButtons:
+    "Tu n'as pas donné à Diagrammes l'autorisation de mettre ses boutons dans l'en-tête. Enregistre ici ou avec {{key}}, ou donne-la dans Réglages › Extensions.",
+  save: "Enregistrer",
   takeTheirs: "Utiliser celui du document",
   keepMine: "Enregistrer le mien par-dessus",
   notRead: "Ce diagramme n'a pas pu être lu.",
