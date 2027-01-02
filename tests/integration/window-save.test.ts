@@ -219,8 +219,25 @@ test("the header is told again only when what it says changes", async (t) => {
   for (const [at, one] of told.entries()) assert.notEqual(one, told[at - 1]);
 });
 
-test("the window goes on working when Tisty takes no items", async (t) => {
+test("without ui.bars, the window says where to allow its buttons, and saves with the keys and with a button of its own", async (t) => {
   const page = await diagramWindow(t, { without: ["ui.bars"] });
+  await page.text.fill(MINE);
+
+  const key = process.platform === "darwin" ? "⌘S" : "Ctrl+S";
+  await page.frame.getByText(en.noButtons.replace("{{key}}", key)).waitFor();
+  assert.equal(asked(page.mine, "ui.setItems").length, 0);
+  await page.text.press("ControlOrMeta+s");
+  await eventually(() => page.writes().length === 1, "not written");
+
+  const save = page.frame.getByRole("button", { name: en.save, exact: true });
+  await eventually(() => save.isDisabled(), "there is something to save still");
+  await page.text.fill(`${MINE}  A->>B: chao\n`);
+  await save.click();
+  await eventually(() => page.writes().length === 2, "not written with its button");
+});
+
+test("the window goes on working when Tisty takes no items", async (t) => {
+  const page = await diagramWindow(t, { answers: { "ui.setItems": refuses("denied") } });
   await page.text.fill(MINE);
 
   await page.save();

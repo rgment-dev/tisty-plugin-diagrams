@@ -5,7 +5,7 @@ import type { Words } from "../words/index.ts";
 import type { Draw } from "./drawing.ts";
 import { exportMenu, type Images, leaves } from "./export-menu.ts";
 import { button } from "./looks.ts";
-import { letterOf, modKey } from "./studio/macKeys";
+import { letterOf, modKey, shortcut } from "./studio/macKeys";
 import { type DiagramKind, kindOf } from "./studio/read";
 import { DiagramStudio } from "./studio/studio";
 import { type Block, useSaving } from "./useSaving.ts";
@@ -22,8 +22,10 @@ export interface Hands {
   readonly why: Why;
   /** Null where the person does not let it copy. */
   readonly copyText: ((text: string) => Promise<void>) | null;
-  /** Tells what the header shows, until what it gives back is called. */
-  tellHeader(header: { kind: DiagramKind; canSave: boolean; canExport: boolean }): () => void;
+  /** Tells what the header shows, until what it gives back is called. Null where the person lets it show nothing there. */
+  readonly tellHeader:
+    | ((header: { kind: DiagramKind; canSave: boolean; canExport: boolean }) => () => void)
+    | null;
   /** Hears the buttons of the header, whose menu opens at `left`. */
   onButtons(buttons: { save(): void; export(left: number): Promise<CommandDone> }): void;
 }
@@ -98,7 +100,7 @@ export function DiagramWindow({ source, left, dark, asks, language, words, hands
   const kind = kindOf(text);
   const canExport = leaves(hands.images);
   useEffect(
-    () => hands.tellHeader({ kind, canSave, canExport }),
+    () => hands.tellHeader?.({ kind, canSave, canExport }),
     [hands, kind, canSave, canExport],
   );
 
@@ -175,6 +177,16 @@ export function DiagramWindow({ source, left, dark, asks, language, words, hands
           onTake={saving.takeTheirs}
           onKeep={() => void saving.saveAnyway()}
         />
+      )}
+      {hands.tellHeader === null && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5">
+          <p className="m-0 text-[12.5px] text-soft">
+            {words.noButtons.replace("{{key}}", shortcut("S"))}
+          </p>
+          <button type="button" className={button} disabled={!canSave} onClick={save}>
+            {words.save}
+          </button>
+        </div>
       )}
       <DiagramStudio
         text={text}

@@ -97,12 +97,12 @@ describe("what it takes from Tisty", () => {
     );
   });
 
-  test("is needed only to draw, to have its window and to build it: the person may take the rest", () => {
+  test("is needed only to draw and to build its window: the person may take the rest", () => {
     assert.deepEqual(
       manifest.permissions.flatMap((one: { id: string; required: boolean }) =>
         one.required ? [one.id] : [],
       ),
-      ["ui.blocks", "ui.bars", "libraries.bundled"],
+      ["ui.blocks", "libraries.bundled"],
     );
   });
 

@@ -24,6 +24,9 @@ export const es: Words = {
   tooBig:
     "Este dibujo es demasiado grande para una sola imagen. Divídelo en dos diagramas y exporta cada uno.",
   notDrawn: "Este texto no dibuja ningún diagrama. Revísalo y vuelve a exportar.",
+  noButtons:
+    "No le diste permiso a Diagramas para poner sus botones en el encabezado. Guarda aquí o con {{key}}, o dáselo en Configuración › Complementos.",
+  save: "Guardar",
   takeTheirs: "Usar el del documento",
   keepMine: "Guardar el mío encima",
   notRead: "No se pudo leer este diagrama.",

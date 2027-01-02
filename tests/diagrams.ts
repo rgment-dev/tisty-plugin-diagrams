@@ -156,7 +156,8 @@ export async function diagramWindow(
   const items = () => argsOf<{ items: Item[] }>(mine, "ui.setItems").at(-1)?.items ?? [];
   const holds = () => unsavedOf(mine).at(-1);
   const nothingToSave = () => items().find((one) => one.id === "save")?.disabled;
-  await eventually(() => items().length > 0 && holds() !== undefined, "the window told nothing");
+  const hasHeader = !how.without?.includes("ui.bars");
+  await eventually(() => (items().length > 0 || !hasHeader) && holds() !== undefined, "the window told nothing");
   return {
     mine,
     frame,
