@@ -1,13 +1,17 @@
-import type { LiveChangedArgs, TistyMethods } from "tisty-api";
-import { call, onAsked, unminded } from "./bridge.ts";
+import { call as ask, onAsked, unminded } from "./bridge.ts";
+import type { LiveChangedArgs, TistyCall, TistyMethods } from "./types/1.1.d.ts";
 
 type Hear = (args: LiveChangedArgs) => void;
+
+// A plugin of an older API has this file too, and the types it checks with lack these calls.
+const call = ask as TistyCall;
+const onChanged = onAsked as (method: "live.changed", run: Hear) => void;
 
 const hearing = new Map<string, Hear>();
 // What Tisty tells of a watch before the page knows its name.
 const early = new Map<string, LiveChangedArgs[]>();
 
-onAsked("live.changed", (args) => {
+onChanged("live.changed", (args) => {
   const hear = hearing.get(args.watch);
   if (hear) hear(args);
   else early.set(args.watch, [...(early.get(args.watch) ?? []), args]);

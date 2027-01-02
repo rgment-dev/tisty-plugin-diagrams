@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT, leftIn, printOf, printsOf, touched } from "./kit.mjs";
+import { askedBy, isEdited, KIT, lay, leftIn, misled, offered, printOf, printsOf, touched } from "./kit.mjs";
 import { real } from "./reading.mjs";
 
 const REPOSITORY = "https://github.com/rgment-dev/Tisty";
@@ -47,7 +47,7 @@ const withList = (kit) => ({ ...printsOf(kit), ...(existsSync(join(kit, KIT)) &&
 function apart(kit, theirs) {
   const [left, mine, next] = [leftIn(kit), withList(kit), withList(theirs)];
   const changed = [...new Set([...Object.keys(left), ...Object.keys(next)])].filter((name) => mine[name] !== next[name]).sort();
-  return { changed, edited: changed.filter((name) => name !== KIT && mine[name] !== undefined && mine[name] !== left[name]) };
+  return { changed, edited: changed.filter((name) => name !== KIT && mine[name] !== undefined && isEdited(kit, name, mine[name], left[name])) };
 }
 
 function put(from, to) {
@@ -88,11 +88,14 @@ export function replaced(kit, theirs, names) {
 export function updated(kit, { from = REPOSITORY, only = "bring", anyway = false } = {}) {
   const api = apiOf(kit);
   const ref = newest(git("ls-remote", "--tags", "--refs", from), Number(api.split(".")[0]));
-  if (!ref) return { is: "unpublished", api };
-  if (isAhead(api, ref)) return { is: "ahead", ref };
+  const isLast = !ref || isAhead(api, ref);
+  const led = isLast && only !== "look" && misled(kit);
+  if (led) lay(kit);
+  if (isLast) return { ...(ref ? { is: "ahead", ref } : { is: "unpublished", api }), ...(led && { led }) };
   const room = mkdtempSync(join(tmpdir(), "tisty-sdk-"));
   try {
     const theirs = brought(from, ref, room);
+    lay(theirs, askedBy(kit));
     const { changed, edited } = apart(kit, theirs);
     if (changed.length === 0) return { is: "current", ref };
     if (only === "look") return { is: "behind", ref, changed };
@@ -121,8 +124,12 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
   const at = args.indexOf("--from");
   const how = { only: args.includes("--check") ? "look" : "bring", anyway: args.includes("--anyway"), ...(at >= 0 && { from: args[at + 1] }) };
   try {
-    const found = updated(resolve(import.meta.dirname), how);
+    const kit = resolve(import.meta.dirname);
+    const found = updated(kit, how);
     console.log(TOLD[found.is](found));
+    if (found.led) console.log("ok sdk/api.d.ts now has the types of the API manifest.json asks for");
+    const more = offered(kit);
+    if (more) console.log(`   ${more}`);
     if (found.is === "edited") process.exitCode = 1;
   } catch (why) {
     console.error(`x  ${why.message}`);

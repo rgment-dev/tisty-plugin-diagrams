@@ -12,6 +12,7 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
     set: "writes",
   },
   device: {
+    findPrograms: "reads",
     record: "asks",
   },
   docs: {
@@ -28,6 +29,7 @@ const DOES: Readonly<Record<string, Readonly<Record<string, Does>>>> = {
   },
   files: {
     add: "writes",
+    forgetAside: "asks",
     list: "reads",
     listAside: "reads",
     putBack: "asks",

@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Hello, LiveKind, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
+import type { Hello, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
+import type { LiveKind } from "./types/1.1.d.ts";
 
 type Refuses = () => never;
 type Answer<M extends keyof TistyMethods> =

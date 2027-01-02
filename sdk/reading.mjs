@@ -189,6 +189,14 @@ export function isDrawn(icon) {
   return shows;
 }
 
+// The fences Tisty draws itself, whatever is installed.
+const ITS_OWN = ["mmd", "widget", "math"];
+const LONGEST_LANGUAGE = 32;
+
+/// Whether it is a language that is nobody's, as "csv": any plugin may offer to draw it, and the person says which one does.
+export const isOpen = (language) =>
+  typeof language === "string" && language.length <= LONGEST_LANGUAGE && /^[a-z][a-z0-9+#._-]*$/.test(language) && language !== "mermaid" && !ITS_OWN.includes(language);
+
 /// What the manifest says past what Tisty takes, and each name in it that is none of Tisty's.
 export function misfit(said) {
   const { limits, ...names } = RULES.manifest;
@@ -266,10 +274,12 @@ export function tooEarly({ api, tisty }, since = RULES.since) {
   return [`manifest.json says "${tisty}" as its tisty, and the first that has the API ${api} is ${first}: an older one would install the plugin and lack its calls, so say ">=${first}"`];
 }
 
-const isOlder = (api, since) => {
+export const isOlder = (api, since) => {
   const [asked, first] = [api, since].map((one) => String(one).split(".").map(Number));
   return asked[0] < first[0] || (asked[0] === first[0] && asked[1] < first[1]);
 };
+
+const namesItsFolder = ({ where, title, when }) => where === "folder" && String(title).includes("{name}") && when?.agents !== "assistant";
 
 /// What it uses of a later API than the one it asks for: an older Tisty would take the plugin, and lack that.
 export function behind({ api, icon, permissions = [], uses = [], contributes = {} }, calls = []) {
@@ -287,7 +297,9 @@ export function behind({ api, icon, permissions = [], uses = [], contributes = {
     ...permissions.map(({ id }) => [id, came.get(id)]),
     ...(added(contributes, "trees").length > 1 ? [["a second tree", "1.1"]] : []),
     ...(startsWhole(contributes) ? [["a create with no block", "1.1"]] : []),
+    ...(added(contributes, "blocks").some(({ language }) => isOpen(language)) ? [["a block of a language that is nobody's", "1.1"]] : []),
     ...["filter", "folder", "mirror"].filter((one) => waits.has(one)).map((one) => [`an option that waits for a ${one}`, "1.1"]),
+    ...(added(contributes, "bars").some(namesItsFolder) ? [["an option that names its folder", "1.1"]] : []),
     ...(icons.some(isDrawn) ? [["an icon of its own", "1.1"]] : []),
     ...["trees", "cards"].filter(isChosen).map((kind) => [`${kind} over the folders the person chooses`, "1.1"]),
     ...(added(contributes, "cards").some(({ root }) => root === "type") ? [["a card over a type of document", "1.1"]] : []),
@@ -359,7 +371,8 @@ export function read(built) {
     if (kind === "secret" && !hosts.includes(host)) refused.push(`setting ${id} keeps a secret for ${host ?? "no host"}, which is not among the hosts of network.fetch`);
   }
   for (const { language } of contributes.blocks) {
-    if (language !== "mermaid" && !String(language).startsWith(`${said.id}:`)) refused.push(`manifest.json draws the blocks "${language}", and a plugin draws those of its own id, a colon and a name, as "${said.id}:board"`);
+    if (language === "mermaid" || isOpen(language) || String(language).startsWith(`${said.id}:`)) continue;
+    refused.push(`manifest.json draws the blocks "${language}", and a plugin draws those of its own id, a colon and a name, as "${said.id}:board", or of a language in lowercase that Tisty does not draw itself, as "csv"`);
   }
   for (const one of said.uses ?? []) {
     const fence = RULES.libraries[one];
