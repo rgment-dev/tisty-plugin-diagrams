@@ -22,20 +22,6 @@ export async function proposeBlock(source: string): Promise<void> {
   await call("block.propose", { source });
 }
 
-let told: string | null = null;
-
-/** Tells what is not written yet, or null, so Tisty asks before the window closes over it. */
-export async function holdBlock(source: string | null): Promise<void> {
-  told = source;
-  try {
-    await call("block.hold", { source });
-  } catch (error) {
-    // Tisty asks before it closes over any words, so none are enough when it does not take these.
-    if (source && told === source) await call("block.hold", { source: "" }).catch(() => {});
-    throw error;
-  }
-}
-
 export async function fitHeight(height: number): Promise<void> {
   await call("block.resize", { height });
 }

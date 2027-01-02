@@ -29,7 +29,7 @@
     {
       "id": "blocks.write",
       "required": false,
-      "why": "Write a diagram back to its document when you press Save in its window, and keep what you have not saved if Tisty closes."
+      "why": "Write a diagram back to its document when you press Save in its window."
     },
     {
       "id": "ui.copy",

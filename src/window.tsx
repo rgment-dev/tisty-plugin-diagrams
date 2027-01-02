@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type { BlockSaid } from "tisty-api";
 import { hello, onAsked, onCommands, saidOf } from "../sdk/bridge.ts";
-import { holdBlock, proposeBlock, readBlock, writeBlock } from "./api/block.ts";
+import { proposeBlock, readBlock, writeBlock } from "./api/block.ts";
 import { tellHeader } from "./api/header.ts";
 import { copyText, imagesAllowed } from "./api/images.ts";
 import { drawWithMermaid } from "./api/mermaid.ts";
@@ -13,7 +13,7 @@ import { NotRead } from "./ui/NotRead.tsx";
 import { wordsIn } from "./words/index.ts";
 
 const { permissions } = await hello;
-// Without it Tisty shows each change to the person, and keeps no draft of the block.
+// Without it Tisty shows each change to the person.
 const writes = permissions.includes("blocks.write");
 
 const hands: Hands = {
@@ -26,7 +26,7 @@ const hands: Hands = {
     },
     propose: proposeBlock,
     read: async () => (await readBlock()).source,
-    hold: writes ? holdUnsaved : holdBlock,
+    hold: holdUnsaved,
     onDecided: (hear) => onAsked("block.decided", hear),
   },
   images: imagesAllowed(permissions),
@@ -72,7 +72,7 @@ function draw() {
 async function open() {
   try {
     const read = await readBlock();
-    left = writes ? await leftUnsaved() : null;
+    left = await leftUnsaved();
     block = read;
   } catch (error) {
     refused = error;

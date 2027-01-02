@@ -88,13 +88,7 @@ for (const [kind, source] of Object.entries({ SEQUENCE, SCHEMA, MAP }))
     await page.saveable(false);
     assert.equal(await page.text.inputValue(), mine);
     assert.equal(await page.alert.count(), 0);
-    for (const method of [
-      "drafts.get",
-      "drafts.hold",
-      "drafts.save",
-      "drafts.drop",
-      "block.update",
-    ] as const)
+    for (const method of ["drafts.save", "block.update"] as const)
       assert.equal(asked(page.mine, method).length, 0, method);
   });
 
@@ -114,19 +108,16 @@ test("without blocks.write, a change the person turns down stays in the window, 
   await page.saveable(true);
 });
 
-for (const held of [true, false])
-  test(`when blocks.write goes with the window open, ${held ? "what was held" : "what is typed later"} is asked to the person`, async (t) => {
+test("when blocks.write goes with the window open, saving asks the person", async (t) => {
     let may = true;
-    const { "drafts.hold": hold, "drafts.save": save, "drafts.drop": drop } = whenUnsaved();
+    const { "drafts.hold": hold, "drafts.save": save } = whenUnsaved();
     const page = await diagramWindow(t, {
       answers: {
-        "drafts.hold": (args: { text: string }) => (may ? hold(args) : refuses("denied")()),
-        "drafts.save": () => (may ? save() : refuses("missing")()),
-        "drafts.drop": () => (may ? drop() : refuses("missing")()),
+        "drafts.hold": hold,
+        "drafts.save": () => (may ? save() : refuses("denied")()),
       },
     });
     const mine = `${SEQUENCE}  B->>A: mine\n`;
-    may = held;
     await page.text.fill(mine);
     await page.says(mine);
     may = false;
@@ -155,12 +146,25 @@ for (const why of ["denied", "failed"] as const)
   test(`without blocks.write, the person is told to save when Tisty answers ${why} and takes no note`, async (t) => {
     const page = await diagramWindow(t, {
       without: ["blocks.write"],
-      answers: { "block.hold": refuses(why) },
+      answers: { "drafts.hold": refuses(why) },
     });
 
     await page.text.fill(`${SEQUENCE}  B->>A: mine\n`);
 
     await page.alert.waitFor();
     assert.equal(await page.alert.textContent(), en.notHeld);
-    await page.says("");
+    await page.says(`${SEQUENCE}  B->>A: mine\n`);
   });
+
+test("without blocks.write, what is typed is held and read back as the draft of the block", async (t) => {
+  const page = await diagramWindow(t, { without: ["blocks.write"] });
+  const mine = `${SEQUENCE}  B->>A: mine\n`;
+
+  await page.text.fill(mine);
+  await page.says(mine);
+
+  assert.equal(asked(page.mine, "drafts.get").length, 1);
+  const { to, text, whenClosed } = asked(page.mine, "drafts.hold").at(-1)?.args as Record<string, unknown>;
+  assert.deepEqual({ to, text, whenClosed }, { to: { block: "open" }, text: mine, whenClosed: "ask" });
+  assert.equal(asked(page.mine, "block.hold").length, 0);
+});

@@ -10,7 +10,6 @@ type Step =
 // Only this file knows which calls tell Tisty what is not saved, so a test says what must not be lost and never how.
 const stepOf = ({ method, args }: Asked): Step | null => {
   const { source, text } = (args ?? {}) as { source: string; text: string };
-  if (method === "block.hold") return { unsaved: source };
   if (method === "drafts.hold") return { unsaved: text };
   // Asked as the window opens: until something is held, nothing is.
   if (method === "drafts.get" || method === "drafts.drop") return { unsaved: null };
