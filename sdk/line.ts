@@ -25,7 +25,9 @@ export const isRead = (method: string): boolean => {
 export const isWrite = (method: string): boolean => {
   const does = doesOf(method);
   if (does !== null) return does === "writes";
-  return /^(?:block|docs|store|tasks)\.(?!deleteEntry$)/.test(method) && patienceFor(method) === null;
+  return (
+    /^(?:block|docs|store|tasks)\.(?!deleteEntry$)/.test(method) && patienceFor(method) === null
+  );
 };
 
 // Each says all there is to say, so a later one takes the place of an earlier one that Tisty was busy for.

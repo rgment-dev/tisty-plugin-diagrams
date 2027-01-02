@@ -191,6 +191,11 @@
       "came": "1.1"
     },
     {
+      "id": "device.programs",
+      "class": "medium",
+      "came": "1.1"
+    },
+    {
       "id": "device.record",
       "class": "risky",
       "optional_only": true,
@@ -474,6 +479,9 @@
     "clock.set": [
       "clock.own"
     ],
+    "device.findPrograms": [
+      "device.programs"
+    ],
     "device.record": [
       "device.record"
     ],
@@ -551,17 +559,20 @@
     "drafts.drop": [
       "docs.add",
       "docs.write",
-      "blocks.write"
+      "blocks.write",
+      "ui.blocks"
     ],
     "drafts.get": [
       "docs.add",
       "docs.write",
-      "blocks.write"
+      "blocks.write",
+      "ui.blocks"
     ],
     "drafts.hold": [
       "docs.add",
       "docs.write",
-      "blocks.write"
+      "blocks.write",
+      "ui.blocks"
     ],
     "drafts.save": [
       "docs.add",
@@ -570,6 +581,10 @@
     ],
     "files.add": [
       "files.add"
+    ],
+    "files.forgetAside": [
+      "mirror.obeyed",
+      "mirror.runnable"
     ],
     "files.list": [
       "files.pick",
@@ -813,7 +828,8 @@
       "ui.views"
     ],
     "ui.open": [
-      "ui.open"
+      "ui.open",
+      "history.restore"
     ],
     "ui.save": [
       "ui.save"
@@ -977,6 +993,12 @@
     "agents.setHook": [
       "platform.wsl"
     ],
+    "docs.append": [
+      "reviews.propose"
+    ],
+    "docs.create": [
+      "reviews.propose"
+    ],
     "docs.draw": [
       "docs.locked"
     ],
@@ -992,6 +1014,10 @@
     "docs.listEntries": [
       "docs.locked"
     ],
+    "docs.move": [
+      "docs.locked",
+      "reviews.propose"
+    ],
     "docs.moveEntry": [
       "tasks.write"
     ],
@@ -1000,6 +1026,9 @@
     ],
     "docs.search": [
       "docs.locked"
+    ],
+    "docs.setFields": [
+      "reviews.propose"
     ],
     "files.add": [
       "files.pick",
@@ -1014,31 +1043,28 @@
     "history.compare": [
       "history.read",
       "docs.read",
+      "docs.private",
       "files.read",
       "mirror.in",
       "reviews.propose",
       "reviews.read"
     ],
     "history.get": [
-      "docs.read",
-      "files.read",
+      "docs.private",
       "mirror.in"
     ],
     "history.keep": [
       "history.read",
-      "docs.read",
-      "files.read",
+      "docs.private",
       "mirror.in"
     ],
     "history.list": [
-      "docs.read",
-      "files.read",
+      "docs.private",
       "mirror.in"
     ],
     "history.restore": [
       "history.read",
-      "docs.read",
-      "files.read",
+      "docs.private",
       "mirror.in",
       "mirror.out",
       "mirror.obeyed",
@@ -1054,6 +1080,9 @@
     "mirror.list": [
       "docs.read",
       "files.read"
+    ],
+    "mirror.run": [
+      "docs.read"
     ],
     "mirror.set": [
       "docs.read",
@@ -1075,9 +1104,16 @@
       "platform.wsl"
     ],
     "reviews.list": [
-      "docs.read"
+      "docs.read",
+      "history.read",
+      "mirror.in",
+      "mirror.out",
+      "files.read"
     ],
     "reviews.open": [
+      "docs.read"
+    ],
+    "reviews.propose": [
       "docs.read"
     ],
     "share.create": [
@@ -1117,6 +1153,7 @@
     "clock.list": "1.1",
     "clock.rang": "1.1",
     "clock.set": "1.1",
+    "device.findPrograms": "1.1",
     "device.record": "1.1",
     "docs.createFolder": "1.1",
     "docs.move": "1.1",
@@ -1127,6 +1164,7 @@
     "drafts.hold": "1.1",
     "drafts.save": "1.1",
     "files.add": "1.1",
+    "files.forgetAside": "1.1",
     "files.list": "1.1",
     "files.listAside": "1.1",
     "files.putBack": "1.1",
@@ -1214,10 +1252,6 @@
         },
         "of[].entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of[].mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of[].own": {
@@ -2089,6 +2123,26 @@
         "failed"
       ]
     },
+    "device.findPrograms": {
+      "limits": {
+        "names": 20,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "names": {
+          "maxItems": 20
+        },
+        "names[]": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
     "device.record": {
       "limits": {
         "runningAtOnce": 4,
@@ -2166,6 +2220,7 @@
         "behind",
         "busy",
         "denied",
+        "full",
         "invalid",
         "locked",
         "missing",
@@ -2186,6 +2241,7 @@
       "refusals": [
         "behind",
         "denied",
+        "full",
         "invalid",
         "locked",
         "missing",
@@ -2347,7 +2403,6 @@
         }
       },
       "refusals": [
-        "busy",
         "denied",
         "invalid",
         "missing"
@@ -2404,6 +2459,8 @@
       "refusals": [
         "behind",
         "denied",
+        "failed",
+        "full",
         "invalid",
         "locked",
         "missing",
@@ -2534,19 +2591,18 @@
         }
       },
       "refusals": [
-        "busy",
         "denied",
         "invalid"
       ]
     },
     "docs.setFields": {
       "limits": {
-        "itemsAtOnce": 50,
+        "itemsAtOnce": 200,
         "runningAtOnce": 4
       },
       "arguments": {
         "items": {
-          "maxItems": 50
+          "maxItems": 200
         },
         "items[].addTags": {
           "maxItems": 50
@@ -2572,6 +2628,8 @@
         "busy",
         "changed",
         "denied",
+        "failed",
+        "full",
         "invalid",
         "locked",
         "missing",
@@ -2680,10 +2738,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -2722,6 +2776,10 @@
       "arguments": {
         "draft": {
           "maxLength": 64,
+          "minLength": 1
+        },
+        "to.doc": {
+          "maxLength": 200,
           "minLength": 1
         },
         "to.kind": {
@@ -2793,10 +2851,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "from.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "from.own": {
           "maxLength": 128,
           "minLength": 1
@@ -2839,8 +2893,26 @@
         "unfit"
       ]
     },
+    "files.forgetAside": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "aside": {
+          "maxLength": 64,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
     "files.list": {
       "limits": {
+        "itemsAtOnce": 500,
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
@@ -2862,10 +2934,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -2894,7 +2962,6 @@
       },
       "refusals": [
         "barred",
-        "busy",
         "changed",
         "denied",
         "invalid",
@@ -2944,7 +3011,6 @@
     },
     "files.read": {
       "limits": {
-        "bytesCharacters": 900000,
         "runningAtOnce": 4
       },
       "arguments": {
@@ -2958,10 +3024,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3016,10 +3078,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3090,10 +3148,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "now.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "now.own": {
           "maxLength": 128,
           "minLength": 1
@@ -3123,10 +3177,6 @@
         },
         "was.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "was.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "was.own": {
@@ -3182,10 +3232,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -3234,10 +3280,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3296,10 +3338,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -3346,10 +3384,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3614,6 +3648,7 @@
     },
     "mirror.drop": {
       "limits": {
+        "of": 50,
         "runningAtOnce": 4
       },
       "arguments": {
@@ -3621,16 +3656,16 @@
           "maxLength": 64,
           "minLength": 1
         },
+        "of": {
+          "maxItems": 50,
+          "minItems": 1
+        },
         "of.doc": {
           "maxLength": 200,
           "minLength": 1
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3653,6 +3688,37 @@
           "maxLength": 200000
         },
         "of.version": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "of[].doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of[].entry": {
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "of[].own": {
+          "maxLength": 128,
+          "minLength": 1
+        },
+        "of[].place": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of[].review": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "of[].script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "of[].text": {
+          "maxLength": 200000
+        },
+        "of[].version": {
           "maxLength": 100,
           "minLength": 1
         },
@@ -3690,10 +3756,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3741,10 +3803,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3799,10 +3857,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -3851,6 +3905,21 @@
         "mirrors[].to": {
           "maxItems": 20
         },
+        "mirrors[].to[].calls": {
+          "maxItems": 8
+        },
+        "mirrors[].to[].calls[].instead": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "mirrors[].to[].calls[].line": {
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "mirrors[].to[].calls[].script": {
+          "maxLength": 200,
+          "minLength": 1
+        },
         "mirrors[].to[].head": {
           "maxLength": 4000
         },
@@ -3866,6 +3935,7 @@
         "full",
         "invalid",
         "missing",
+        "too-big",
         "unfit"
       ]
     },
@@ -3883,10 +3953,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -3933,7 +3999,6 @@
       },
       "refusals": [
         "denied",
-        "full",
         "invalid",
         "unfit"
       ]
@@ -3968,10 +4033,6 @@
         },
         "file.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "file.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "file.own": {
@@ -4067,7 +4128,6 @@
         }
       },
       "refusals": [
-        "barred",
         "denied",
         "full",
         "invalid"
@@ -4231,10 +4291,8 @@
       },
       "refusals": [
         "denied",
-        "full",
         "invalid",
-        "missing",
-        "unfit"
+        "missing"
       ]
     },
     "places.changed": {
@@ -4341,6 +4399,7 @@
       "refusals": [
         "barred",
         "behind",
+        "busy",
         "changed",
         "denied",
         "full",
@@ -4424,7 +4483,7 @@
           "minLength": 1
         },
         "kinds": {
-          "maxItems": 2
+          "maxItems": 3
         },
         "of.doc": {
           "maxLength": 200,
@@ -4432,10 +4491,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -4514,10 +4569,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -4695,10 +4746,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -4745,10 +4792,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -4816,10 +4859,6 @@
           "maxLength": 20,
           "minLength": 1
         },
-        "of.mirror": {
-          "maxLength": 64,
-          "minLength": 1
-        },
         "of.own": {
           "maxLength": 128,
           "minLength": 1
@@ -4873,10 +4912,6 @@
         },
         "of.entry": {
           "maxLength": 20,
-          "minLength": 1
-        },
-        "of.mirror": {
-          "maxLength": 64,
           "minLength": 1
         },
         "of.own": {
@@ -5112,7 +5147,6 @@
         }
       },
       "refusals": [
-        "busy",
         "denied",
         "invalid"
       ]
@@ -5170,7 +5204,7 @@
         "htmlCharacters": 8000000,
         "runningAtOnce": 4,
         "textCharacters": 200000,
-        "timeoutMs": 10000
+        "timeoutMs": 30000
       },
       "arguments": {
         "text": {
@@ -6925,9 +6959,25 @@
   ],
   "deprecated": {
     "calls": {
+      "agents.createSkill": {
+        "since": "1.1",
+        "instead": "docs.create, with the header of the skill in its text"
+      },
       "block.hold": {
         "since": "1.1",
         "instead": "drafts.hold, with whenClosed as ask, and drafts.drop"
+      },
+      "linked.ask": {
+        "since": "1.1",
+        "instead": "places.ask"
+      },
+      "linked.get": {
+        "since": "1.1",
+        "instead": "files.read, and secrets.pass for the passwords and keys it covers"
+      },
+      "linked.propose": {
+        "since": "1.1",
+        "instead": "mirror.set to write, and mirror.drop with remove to take away"
       },
       "sheet.hold": {
         "since": "1.1",

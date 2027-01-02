@@ -8,9 +8,10 @@ import { untold } from "./changes.mjs";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
-import { touched } from "./kit.mjs";
+import { askedBy, lay, misled, offered, touched, typesFor } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, behind, carried, filesIn, misnamed, read, real, startsWhole, tooEarly, unfiled } from "./reading.mjs";
+import { partly } from "./parts.mjs";
+import { ADDS, added, behind, carried, filesIn, isOlder, misnamed, read, real, startsWhole, tooEarly, unfiled } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 import { besideKinds, idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
@@ -105,12 +106,13 @@ export function unmatched(told, calls) {
   return wrong;
 }
 
-/// What the plugin uses that the next major version of Tisty lets go of. It works until then, so it fails nothing.
-export function leaving(told, calls, { calls: gone = {}, permissions = {} } = RULES.deprecated ?? {}) {
-  const said = (name, { since, instead }, how) => `${how} ${name}, which goes away in the next major version of Tisty, said since ${since}: use ${instead}`;
+/// What the plugin uses that something newer takes the place of, only where the version it asks for has it. It keeps working in every Tisty 1, so it fails nothing.
+export function leaving({ api = RULES.api, permissions: asked }, calls, { calls: gone = {}, permissions = {} } = RULES.deprecated ?? {}) {
+  const said = (name, { since, instead }, how) => `${how} ${name}, which keeps working in every Tisty 1: from the API ${since} on, use ${instead}`;
+  const isReplaced = (all, name) => Object.hasOwn(all, name) && !isOlder(api, all[name].since);
   return [
-    ...[...calls].filter((one) => Object.hasOwn(gone, one)).map((one) => said(one, gone[one], "the package calls")),
-    ...told.permissions.filter(({ id }) => Object.hasOwn(permissions, id)).map(({ id }) => said(id, permissions[id], "manifest.json asks for")),
+    ...[...calls].filter((one) => isReplaced(gone, one)).map((one) => said(one, gone[one], "the package calls")),
+    ...asked.filter(({ id }) => isReplaced(permissions, id)).map(({ id }) => said(id, permissions[id], "manifest.json asks for")),
   ];
 }
 
@@ -152,9 +154,9 @@ export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
   });
 
 export const untyped = (folder, manifest) =>
-  mistyped(folder, "manifest", (types) => `import type { PluginManifest } from ${types};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`).map((one) => `manifest.json: ${one}`);
+  mistyped(folder, "manifest", (types) => `import type { PluginManifest } from ${types};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`, manifest.api).map((one) => `manifest.json: ${one}`);
 
-export function mistyped(folder, name, code) {
+export function mistyped(folder, name, code, api = RULES.api) {
   let compiler;
   try {
     compiler = join(dirname(createRequire(join(resolve(folder), "package.json")).resolve("typescript/package.json")), "bin", "tsc");
@@ -163,7 +165,7 @@ export function mistyped(folder, name, code) {
   }
   const at = join(folder, "node_modules", ".tisty");
   mkdirSync(at, { recursive: true });
-  const types = relative(at, join(HERE, "api")).replaceAll("\\", "/");
+  const types = relative(at, join(HERE, typesFor(HERE, api))).replaceAll("\\", "/");
   writeFileSync(join(at, `${name}.ts`), code(JSON.stringify(types)));
   const compilerOptions = { target: "ES2022", module: "ESNext", moduleResolution: "bundler", strict: true, noEmit: true, types: [] };
   writeFileSync(join(at, "tsconfig.json"), JSON.stringify({ compilerOptions, files: [`${name}.ts`] }));
@@ -183,6 +185,32 @@ export const rewritten = (folder) =>
   existsSync(join(folder, "sdk"))
     ? touched(join(folder, "sdk")).map((one) => `${one}. What is yours goes in src/: take it there, and npm run update -- --anyway brings back the files of Tisty`)
     : [];
+
+/// Gives it the types of the API it asks for: the first update that brings those of more than one leaves the last ones.
+export function led(folder) {
+  const sdk = join(folder, "sdk");
+  if (!misled(sdk)) return undefined;
+  lay(sdk);
+  return `sdk/api.d.ts now has the types of the API ${askedBy(sdk)}, which manifest.json asks for: commit it`;
+}
+
+/// What it uses that came after the API it asks for, which the types of that one only call unknown.
+export function newer(folder, manifest) {
+  const codes = filesIn(join(folder, "src")).filter((name) => /\.[mc]?[jt]sx?$/.test(name)).map((name) => readFileSync(join(folder, "src", name), "utf8"));
+  try {
+    return behind(manifest, named(codes, RULES.methods));
+  } catch {
+    // A manifest of another shape is told by its types.
+    return [];
+  }
+}
+
+/// Why its types may not hold, which the compiler does not say.
+export function grown(folder, manifest) {
+  const late = newer(folder, manifest);
+  if (late.length > 0 || isOlder(manifest.api, "1.1")) return late;
+  return [`if this began as manifest.json went to the API ${manifest.api}: what Tisty answers has more fields since then, and an answer you write yourself, as in a test, needs them too. The errors above name them`];
+}
 
 /// Tisty asks for a copy of the manifest with the same bytes, and there every line ends with LF.
 export function endedApart(folder) {
@@ -211,15 +239,20 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   warned.push(...untold(folder, String(manifest.version)), ...endedApart(folder));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
   step("sdk/ is as Tisty left it", rewritten(folder));
+  const types = led(folder);
+  if (types) console.log(`     ${types}`);
+  const more = offered(join(folder, "sdk"));
+  if (more) console.log(`     ${more}`);
   step("it takes only what package.json names, under licences that fit, and declares what it bundles", [
     ...unsaid(id, manifest, readdirSync(folder), lock),
     ...amissIn(id, npm, lock, sourcesOf(folder, id), manifest.uses),
   ]);
 
-  const passes = (name, args, env) => step(name, run(folder, "npm", args, env) ? [] : [`npm ${args.join(" ")} failed`]);
+  const passes = (name, args, env, why = () => []) => step(name, run(folder, "npm", args, env) ? [] : [`npm ${args.join(" ")} failed`, ...why()]);
   if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return { failed, unchecked, warned };
-  if (!passes("its types hold", ["run", "types"])) return { failed, unchecked, warned };
-  if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked, warned };
+  if (!passes("its types hold", ["run", "types"], {}, () => grown(folder, manifest))) return { failed, unchecked, warned };
+  const unknown = untyped(folder, manifest);
+  if (!step("manifest.json has every field it must, and none Tisty does not know", [...unknown, ...(unknown.length > 0 ? newer(folder, manifest) : [])])) return { failed, unchecked, warned };
   step("the first Tisty it runs on has the API it is written for", tooEarly(manifest));
   step("it says what it is filed under", unfiled(manifest));
   const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
@@ -254,13 +287,15 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const pages = Object.keys(told.headers).filter((path) => path.endsWith(".html"));
   warned.push(...dead(formsIn(folder, built, pages, maps)));
 
-  const codes = Object.keys(told.headers)
-    .filter((path) => /\.(?:m?js|html)$/.test(path))
-    .map((path) => readFileSync(join(built, path), "utf8"));
-  const calls = named(codes, told.methods);
+  const files = new Map(
+    Object.keys(told.headers)
+      .filter((path) => /\.(?:m?js|html)$/.test(path))
+      .map((path) => [path, readFileSync(join(built, path), "utf8")]),
+  );
+  const calls = named([...files.values()], told.methods);
   step("it asks for the API that has what it calls", behind({ api: manifest.api }, calls));
   step("it asks for what it uses, and uses what it asks for", unmatched(told, calls));
-  warned.push(...leaving(told, calls));
+  warned.push(...leaving({ ...told, api: manifest.api }, calls), ...partly({ ...told, awake: manifest.awake === true }, files, named));
   console.log("     A method whose name is put together while it runs is not seen here. This checks quality; what protects a person is Tisty, which refuses every call without its permission.");
 
   warned.push(...besideKinds(folder));

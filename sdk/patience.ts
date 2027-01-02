@@ -57,6 +57,7 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   ],
   files: [
     "add",
+    "forgetAside",
     "putBack",
     "read",
     "setAside",

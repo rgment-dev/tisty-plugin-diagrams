@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { filesIn } from "./reading.mjs";
+import { filesIn, isOlder } from "./reading.mjs";
 
 export const KIT = "kit.json";
 
@@ -32,6 +32,63 @@ export function leftIn(kit) {
   }
 }
 
+const saidIn = (path) => {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+};
+const readIn = (path) => {
+  try {
+    return JSON.parse(saidIn(path));
+  } catch {
+    return undefined;
+  }
+};
+
+// What a plugin takes as tisty-api: it leads to the types of the API manifest.json asks for, since Tisty gives the plugin nothing later.
+const LEADS = "api.d.ts";
+export const leadTo = (types) => `// The types of the API manifest.json asks for: npm run check and npm run update lead here to them.
+// SPDX-License-Identifier: MIT
+export type * from "./${types}";
+`;
+
+function typesIn(kit) {
+  if (!saidIn(join(kit, "types", "1.0.d.ts"))) return [];
+  return readdirSync(join(kit, "types")).sort((one, other) => one.localeCompare(other, "en", { numeric: true })).map((name) => `types/${name}`);
+}
+
+/// The API the plugin of this sdk/ asks for.
+export const askedBy = (kit) => readIn(join(kit, "..", "manifest.json"))?.api;
+
+/// The types that go with an API: the last ones no later than it. A kit from before 1.1 has one file of them.
+export const typesFor = (kit, api = "1.0") => typesIn(kit).findLast((one) => !isOlder(api, one.slice("types/".length))) ?? LEADS;
+
+const isLead = (kit, print) => typesIn(kit).some((one) => printOf(leadTo(one)) === print);
+
+/// Whether sdk/api.d.ts leads to the types of another API than the one the plugin asks for.
+export function misled(kit, api = askedBy(kit)) {
+  const print = printOf(saidIn(join(kit, LEADS)) ?? "");
+  return isLead(kit, print) && print !== printOf(leadTo(typesFor(kit, api)));
+}
+
+/// Leads sdk/api.d.ts to the types of the API the plugin asks for.
+export function lay(kit, api = askedBy(kit)) {
+  const types = typesFor(kit, api);
+  if (types !== LEADS) writeFileSync(join(kit, LEADS), leadTo(types));
+}
+
+/// The later API this sdk/ has and the plugin does not ask for, with how to ask for it.
+export function offered(kit) {
+  const [asked, { api, since } = {}] = [askedBy(kit), readIn(join(kit, "rules.json"))];
+  if (!asked || !api || !isOlder(asked, api)) return undefined;
+  return `manifest.json asks for the API ${asked}, so the plugin has the calls and the types of that one. ${api} is out: to use it, say "api": "${api}" and "tisty": ">=${since[api.split(".", 2).join(".")]}", and run npm run check`;
+}
+
+/// Whether the author wrote in a file of Tisty.
+export const isEdited = (kit, name, now, left) => now !== left && !(name === LEADS && isLead(kit, now));
+
 /// Which files of sdk/ are not as Tisty left them.
 export function touched(kit) {
   const files = leftIn(kit);
@@ -39,6 +96,6 @@ export function touched(kit) {
   const now = printsOf(kit);
   const names = [...new Set([...Object.keys(files), ...Object.keys(now)])].sort();
   return names
-    .filter((name) => files[name] !== now[name])
+    .filter((name) => isEdited(kit, name, now[name], files[name]))
     .map((name) => `sdk/${name} ${now[name] === undefined ? "is missing" : files[name] === undefined ? "is not Tisty's" : "was changed"}`);
 }

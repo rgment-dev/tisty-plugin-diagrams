@@ -43,7 +43,7 @@ const TASK_OF = { task: TASK.id };
 const lineOf = (line) => ({ line, program: "tisty", args: ["script", "simulated"], written: { sh: "tisty script simulated", powershell: "tisty script simulated", cmd: "tisty script simulated" } });
 const keptAs = ({ name, lines }) => ({ script: name, lines: lines ? lines.map((one) => lineOf(one.line)) : [lineOf(null)] });
 // Something nobody has used yet.
-const quietOf = (of) => ({ of, activity: { about: [], days: [], ends: [], latest: [], notes: [], now: [], parts: [], places: [], score: null, since: null, slowest: [], unseen: [], versions: [], who: [] } });
+const quietOf = (of) => ({ of, activity: { about: [], days: [], ends: [], latest: [], notes: [], now: [], parts: [], places: [], score: null, since: null, slowest: [], slowMs: null, typicalMs: null, unseen: [], versions: [], who: [] } });
 const changed = (of) => ({ ...SETTLED, things: [of] });
 const drafted = (asked) => ({ draft: "simulated", to: { kind: "simulated" }, text: "", whenClosed: "save", whole: false, ...asked, print: WRITTEN.print, at: "2026-01-01T09:00:00Z", state: "same" });
 export const ANSWERS = {
@@ -73,9 +73,9 @@ export const ANSWERS = {
   "tasks.listRecords": { items: [], next: null },
   "permissions.check": { lacks: null, assistants: null },
   "docs.update": WRITTEN,
-  "docs.append": { ...WRITTEN, answer: "done", review: null },
+  "docs.append": { ...WRITTEN, answer: "done", things: [], review: null },
   "docs.addEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
-  "docs.create": { ...WRITTEN, answer: "done", review: null },
+  "docs.create": (asked) => ({ ...WRITTEN, ...(asked?.try && { id: "", print: "" }), answer: "done", things: [], review: null }),
   "docs.unflag": WRITTEN,
   "docs.moveEntry": { id: TASK.id, removed: true, title: null, entry: null, print: WRITTEN.print },
   "docs.updateEntry": { ...WRITTEN, entry: { entry: "simulated", print: "0".repeat(64) } },
@@ -147,6 +147,7 @@ export const ANSWERS = {
   "activity.get": (asked) => ({ items: (asked?.of ?? [TASK_OF]).map(quietOf) }),
   "clock.set": { answer: "done" },
   "clock.list": NONE,
+  "device.findPrograms": (asked) => ({ items: (asked?.names ?? []).map((name) => ({ name, found: true })), next: null }),
   "device.record": { ...SETTLED, answer: "declined" },
   "docs.createFolder": changed({ folder: TASK.id }),
   "docs.move": changed({ doc: "simulated.md" }),
@@ -158,8 +159,9 @@ export const ANSWERS = {
   "drafts.drop": SETTLED,
   "files.list": NONE,
   "files.add": { answer: "done", things: [{ attached: "files/simulated.txt" }], cite: "[simulated.txt](files/simulated.txt)" },
-  "files.setAside": { answer: "done", aside: "simulated", review: null },
+  "files.setAside": { answer: "done", aside: "simulated" },
   "files.putBack": SETTLED,
+  "files.forgetAside": SETTLED,
   "files.listAside": NONE,
   "history.keep": changed({ doc: "simulated.md", version: "v1" }),
   "history.list": NONE,
